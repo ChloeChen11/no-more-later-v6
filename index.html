@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No More Later — 時空修正者的專注任務系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+:root {
+  --teal: #1D9E75; --teal-l: #E1F5EE; --teal-b: #9FE1CB; --teal-d: #085041;
+  --gray: #444441; --gray-l: #F1EFE8; --gray-b: #B4B2A9; --gray-d: #2C2C2A;
+  --red: #E24B4A; --red-l: #FCEBEB; --red-b: #F09595; --red-d: #791F1F;
+  --blue: #185FA5; --blue-l: #E6F1FB; --blue-b: #85B7EB; --blue-d: #0C447C;
+  --amber: #BA7517; --amber-l: #FAEEDA; --amber-b: #FAC775; --amber-d: #633806;
+  --purple: #534AB7; --purple-l: #EEEDFE; --purple-b: #AFA9EC; --purple-d: #26215C;
+  --bg: #F3F2FA; --card: #FFFFFF; --border: rgba(80,70,180,0.09); --border2: rgba(80,70,180,0.17);
+  --txt: #1A1830; --txt2: #56547A; --txt3: #9896B8;
+  --r-accent: #1D9E75; --r-light: #E1F5EE; --r-border: #9FE1CB; --r-dark: #085041;
+  --r-icon: "ti-stars";
+  --radius: 12px; --radius-sm: 8px;
+  --font: 'Noto Sans TC', sans-serif; --mono: 'Space Mono', monospace;
+  --glow-teal: 0 2px 14px rgba(29,158,117,0.14);
+  --glow-red:  0 2px 14px rgba(226,75,74,0.22);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--txt);
+  min-height: 100vh;
+}
+
+/* Light space background — soft pastel nebula */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 12% 12%, rgba(139,127,232,0.14) 0%, transparent 48%),
+    radial-gradient(ellipse at 88% 82%, rgba(29,158,117,0.09) 0%, transparent 48%),
+    radial-gradient(ellipse at 55% 4%,  rgba(74,158,232,0.11) 0%, transparent 38%),
+    radial-gradient(ellipse at 92% 8%,  rgba(232,168,50,0.07) 0%, transparent 28%),
+    radial-gradient(ellipse at 30% 90%, rgba(226,75,74,0.06)  0%, transparent 32%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-shell { display: flex; height: 100vh; overflow: hidden; position: relative; z-index: 1; }
+
+/* Sidebar */
+.sidebar { width: 220px; background: rgba(255,255,255,0.82); border-right: 0.5px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; backdrop-filter: blur(20px); }
+.sidebar-logo { padding: 20px 16px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 0.5px solid var(--border); }
+.logo-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--blue-l); border: 0.5px solid var(--blue-b); display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--blue); flex-shrink: 0; }
+.logo-text { font-size: 13px; font-weight: 700; color: var(--txt); line-height: 1.2; }
+.logo-sub { font-size: 10px; color: var(--txt3); }
+.nav-section { padding: 10px 8px; flex: 1; overflow-y: auto; }
+.nav-label { font-size: 10px; font-weight: 500; color: var(--txt3); letter-spacing: .5px; padding: 6px 8px 4px; }
+.nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; font-weight: 500; color: var(--txt2); transition: all .15s; margin-bottom: 2px; }
+.nav-item:hover { background: rgba(80,70,180,0.06); }
+.nav-item.active { background: var(--r-light); color: var(--r-dark); }
+.nav-item i { font-size: 16px; flex-shrink: 0; }
+.nav-item .nav-badge { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 20px; background: var(--r-light); color: var(--r-dark); }
+.role-card { margin: 8px; padding: 10px 12px; border-radius: var(--radius); border: 0.5px solid var(--r-border); background: var(--r-light); cursor: pointer; }
+.role-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.role-avatar { width: 28px; height: 28px; border-radius: 8px; background: var(--r-accent); display: flex; align-items: center; justify-content: center; font-size: 14px; color: #fff; flex-shrink: 0; }
+.role-name { font-size: 12px; font-weight: 500; color: var(--r-dark); }
+.role-mode { font-size: 10px; color: var(--r-accent); }
+.role-switch { font-size: 10px; color: var(--r-accent); text-align: right; }
+
+/* Main content */
+.main { flex: 1; overflow-y: auto; }
+
+/* Phone frame */
+.phone-demo { display: flex; justify-content: center; padding: 24px; min-height: 100vh; }
+.phone-frame { width: 375px; background: rgba(255,255,255,0.92); border-radius: 40px; border: 0.5px solid var(--border2); overflow: hidden; display: flex; flex-direction: column; min-height: 720px; box-shadow: 0 0 0 8px rgba(255,255,255,0.5), 0 0 0 9px var(--border), 0 16px 48px rgba(80,70,180,0.10); backdrop-filter: blur(12px); }
+.phone-notch-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px 4px; font-size: 11px; color: var(--txt3); }
+.phone-notch { width: 80px; height: 20px; background: var(--bg); border-radius: 0 0 14px 14px; margin: 0 auto; }
+.phone-screen { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.phone-nav { display: flex; justify-content: space-around; padding: 10px 0 16px; border-top: 0.5px solid var(--border); background: rgba(255,255,255,0.9); backdrop-filter: blur(8px); }
+.pn-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--txt3); cursor: pointer; transition: color .15s; }
+.pn-item.active { color: var(--r-accent); }
+.pn-item i { font-size: 20px; }
+
+/* Section pages */
+.page { display: none; padding: 0; }
+.page.active { display: block; }
+
+/* Section headers */
+.page-header { padding: 24px 28px 16px; border-bottom: 0.5px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; }
+.page-title { font-size: 22px; font-weight: 700; color: var(--txt); }
+.page-sub { font-size: 13px; color: var(--txt2); margin-top: 3px; }
+.page-content { padding: 24px 28px; }
+
+/* Cards */
+.card { background: rgba(255,255,255,0.85); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px 18px; backdrop-filter: blur(8px); }
+.card-sm { background: rgba(255,255,255,0.85); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
+.sec-lbl { font-size: 11px; font-weight: 500; color: var(--txt3); letter-spacing: .5px; margin-bottom: 8px; }
+
+/* Grid */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* Metric cards */
+.metric { background: rgba(255,255,255,0.7); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; }
+.metric-lbl { font-size: 11px; color: var(--txt3); margin-bottom: 4px; }
+.metric-val { font-size: 26px; font-weight: 700; line-height: 1; }
+.metric-sub { font-size: 11px; color: var(--txt2); margin-top: 4px; }
+
+/* Buttons */
+.btn-primary { width: 100%; padding: 13px; border-radius: var(--radius-sm); border: none; font-size: 14px; font-weight: 500; cursor: pointer; color: #fff; background: var(--r-accent); font-family: var(--font); transition: all .15s; box-shadow: var(--glow-teal); }
+.btn-primary:hover { opacity: .88; }
+.btn-secondary { width: 100%; padding: 11px; border-radius: var(--radius-sm); border: 0.5px solid var(--border2); font-size: 13px; font-weight: 500; cursor: pointer; color: var(--txt); background: var(--card); font-family: var(--font); display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s; }
+.btn-secondary:hover { background: var(--bg); }
+
+/* Role picker */
+.role-option { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); border: 1.5px solid transparent; cursor: pointer; margin-bottom: 6px; transition: all .15s; background: var(--card); }
+.role-option.sel { border-color: var(--r-accent); background: var(--r-light); box-shadow: var(--glow-teal); }
+.role-option-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.role-option-name { font-size: 14px; font-weight: 500; flex: 1; color: var(--txt); }
+.role-option-sub { font-size: 11px; margin-top: 2px; }
+
+/* Toggle */
+.toggle-row { display: flex; align-items: center; padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; margin-right: 12px; }
+.toggle-info { flex: 1; }
+.toggle-title { font-size: 13px; font-weight: 500; color: var(--txt); }
+.toggle-sub { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.toggle-switch { width: 40px; height: 22px; border-radius: 11px; position: relative; cursor: pointer; flex-shrink: 0; transition: background .2s; }
+.toggle-dot { width: 18px; height: 18px; border-radius: 50%; background: #fff; position: absolute; top: 2px; transition: left .2s; }
+
+/* Bar chart */
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 80px; }
+.bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+.bar { width: 100%; border-radius: 4px 4px 0 0; transition: height .3s; }
+.bar-lbl { font-size: 10px; color: var(--txt3); }
+.bar-val { font-size: 10px; color: var(--txt2); }
+
+/* Task items */
+.task-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0.5px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 6px; cursor: pointer; transition: background .15s; }
+.task-row:hover { background: rgba(80,70,180,0.04); }
+.task-row.active { border-color: var(--r-accent); background: var(--r-light); box-shadow: var(--glow-teal); }
+.task-row.done { opacity: .55; }
+.task-check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--border2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+.task-row.done .task-check { background: #EAF3DE; border-color: #97C459; color: #27500A; }
+.task-name { flex: 1; font-size: 13px; color: var(--txt); }
+.task-row.done .task-name { text-decoration: line-through; color: var(--txt3); }
+.task-dur { font-size: 11px; color: var(--txt3); }
+
+/* AI message */
+.ai-msg { border-radius: var(--radius-sm); padding: 12px 14px; border: 0.5px solid var(--r-border); background: var(--r-light); margin-bottom: 4px; }
+.ai-tag { font-size: 10px; font-weight: 500; color: var(--r-dark); margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+.ai-body { font-size: 12px; color: var(--r-dark); line-height: 1.6; }
+
+/* Badge */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; }
+
+/* Quiz */
+.quiz-opt { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; margin-bottom: 8px; transition: all .15s; background: rgba(255,255,255,0.6); }
+.quiz-opt:hover { border-color: var(--r-border); background: var(--r-light); }
+.quiz-opt.sel { border-color: var(--r-accent); background: var(--r-light); }
+.quiz-key { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; color: var(--txt2); }
+.quiz-opt.sel .quiz-key { background: var(--r-accent); border-color: var(--r-accent); color: #fff; }
+.quiz-txt { font-size: 13px; color: var(--txt); line-height: 1.5; }
+
+/* Timer ring */
+.timer-wrap { display: flex; flex-direction: column; align-items: center; }
+
+/* Distract source */
+.ds-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg); border-radius: var(--radius-sm); margin-bottom: 6px; }
+.ds-icon { font-size: 16px; flex-shrink: 0; }
+.ds-name { flex: 1; font-size: 13px; color: var(--txt); }
+.ds-dur { font-size: 12px; color: var(--txt2); }
+.ds-bar-wrap { width: 60px; height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.ds-bar { height: 100%; border-radius: 4px; }
+
+/* Timeline */
+.tl-row { display: flex; gap: 8px; min-height: 42px; }
+.tl-time { font-size: 11px; color: var(--txt3); width: 36px; text-align: right; flex-shrink: 0; padding-top: 3px; }
+.tl-line { width: 1px; background: var(--border); flex-shrink: 0; margin: 0 4px; }
+.tl-block { flex: 1; border-radius: 6px; padding: 6px 10px; margin-bottom: 4px; border-left: 2px solid; }
+.tl-buf { border-radius: 4px; padding: 3px 10px; border: 1px dashed; margin-bottom: 4px; }
+
+/* Warmup task */
+.wu-task { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; margin-bottom: 8px; transition: all .15s; background: var(--card); }
+.wu-task:hover { border-color: var(--amber-b); background: var(--amber-l); }
+.wu-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.wu-name { font-size: 13px; font-weight: 500; color: var(--txt); flex: 1; }
+.wu-dur { font-size: 11px; color: var(--txt3); }
+
+/* Streak dots */
+.streak-dot { width: 24px; height: 24px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 10px; border: 0.5px solid var(--border); color: var(--txt3); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .phone-demo { padding: 12px; }
+  .phone-frame { width: 100%; max-width: 375px; }
+}
+/* Space stars canvas */
+#space-stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+/* Glow animation for HELP button */
+@keyframes helpGlow {
+  0%, 100% { box-shadow: 0 0 20px rgba(226,75,74,0.5); }
+  50% { box-shadow: 0 0 35px rgba(226,75,74,0.8), 0 0 60px rgba(226,75,74,0.3); }
+}
+#help-pulse { animation: helpGlow 2s ease-in-out infinite; }
+
+/* Quiz intro dark card */
+.quiz-intro-card {
+  background: rgba(83,74,183,0.06);
+  border: 1px solid rgba(83,74,183,0.18);
+  border-radius: 20px;
+  padding: 28px 24px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+}
+.quiz-intro-card::before {
+  content: '';
+  position: absolute;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139,127,232,0.2) 0%, transparent 70%);
+  top: -60px; right: -60px;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+<canvas id="space-stars"></canvas>
+<script>
+// ── Stars background (light theme — soft purple-blue dots) ──
+(function(){
+  const c = document.getElementById('space-stars');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize(){ c.width=innerWidth; c.height=innerHeight; }
+  function initStars(){
+    stars = [];
+    for(let i=0;i<80;i++) stars.push({
+      x: Math.random()*c.width, y: Math.random()*c.height,
+      r: Math.random()*1.0+0.2,
+      a: Math.random()*0.25+0.05,
+      da: (Math.random()-.5)*.004,
+      hue: [220,240,260,280][Math.floor(Math.random()*4)]
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{
+      s.a = Math.max(0.04, Math.min(0.30, s.a+s.da));
+      if(s.a<=0.04||s.a>=0.30) s.da*=-1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `hsla(${s.hue},60%,50%,${s.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', ()=>{ resize(); initStars(); });
+  resize(); initStars(); draw();
+})();
+</script>
+
+<div class="app-shell">
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="ti ti-rocket"></i></div>
+    <div><div class="logo-text">No More Later</div><div class="logo-sub">時空修正者系統</div></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">主要功能</div>
+    <div class="nav-item" onclick="showPage('splash')"><i class="ti ti-rocket"></i>啟動頁</div>
+    <div class="nav-item" onclick="showPage('quiz-intro')"><i class="ti ti-help-circle"></i>角色測驗</div>
+    <div class="nav-item active" id="nav-main" onclick="showPage('main')"><i class="ti ti-home"></i>主畫面</div>
+    <div class="nav-item" onclick="showPage('timer')"><i class="ti ti-clock"></i>專注計時器</div>
+    <div class="nav-item" onclick="showPage('distract')"><i class="ti ti-alert-triangle"></i>分心偵測</div>
+    <div class="nav-item" onclick="showPage('warmup')"><i class="ti ti-flame"></i>專注熱機</div>
+    <div class="nav-label" style="margin-top:8px">規劃</div>
+    <div class="nav-item" onclick="showPage('schedule')"><i class="ti ti-calendar-event"></i>動態時程表</div>
+    <div class="nav-item" onclick="showPage('stats')"><i class="ti ti-chart-bar"></i>統計頁</div>
+    <div class="nav-label" style="margin-top:8px">帳號</div>
+    <div class="nav-item" onclick="showPage('login')"><i class="ti ti-login"></i>登入 / 註冊</div>
+    <div class="nav-item" onclick="showPage('settings')"><i class="ti ti-settings"></i>設定</div>
+  </div>
+  <div class="role-card" onclick="showPage('settings')">
+    <div class="role-card-top">
+      <div class="role-avatar" id="sb-avatar"><i class="ti ti-stars"></i></div>
+      <div><div class="role-name" id="sb-role-name">星眠導航者</div><div class="role-mode" id="sb-role-mode">靜默模式</div></div>
+    </div>
+    <div class="role-switch">切換角色 →</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+<!-- SPLASH -->
+<div class="page active" id="page-splash">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div style="max-width:380px;width:100%;text-align:center">
+      <div style="width:72px;height:72px;border-radius:20px;background:var(--blue-l);border:0.5px solid var(--blue-b);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:36px;color:var(--blue)"><i class="ti ti-rocket"></i></div>
+      <div style="font-size:32px;font-weight:700;color:var(--txt);margin-bottom:6px">No More Later</div>
+      <div style="font-size:16px;color:var(--txt2);margin-bottom:32px">時空修正者的專注任務系統</div>
+      <div style="background:var(--blue-l);border-radius:var(--radius);padding:20px;border:0.5px solid var(--blue-b);margin-bottom:24px;text-align:left">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--blue-d)"><div style="width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0"></div>對抗拖延，找回遺失的 25 小時</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--blue-d)"><div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0"></div>依你的個性，提供專屬 AI 導航</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--blue-d)"><div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0"></div>分心時自動提醒，幫你找回狀態</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn-primary" style="background:var(--blue);font-size:15px;padding:15px" onclick="showPage('quiz-intro')">開始使用 — 免費</button>
+        <button class="btn-secondary" onclick="showPage('login')" style="font-size:14px;padding:13px">我已有帳號，登入</button>
+      </div>
+      <div style="font-size:12px;color:var(--txt3);margin-top:16px">繼續即代表同意服務條款與隱私權政策</div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="page" id="page-login">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div style="max-width:360px;width:100%">
+      <div style="text-align:center;margin-bottom:28px">
+        <div style="width:48px;height:48px;border-radius:14px;background:var(--blue-l);border:0.5px solid var(--blue-b);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:24px;color:var(--blue)"><i class="ti ti-rocket"></i></div>
+        <div style="font-size:22px;font-weight:700;color:var(--txt)">歡迎回來</div>
+        <div style="font-size:13px;color:var(--txt2);margin-top:4px">登入你的時空特務帳號</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
+        <div>
+          <div style="font-size:12px;font-weight:500;color:var(--txt2);margin-bottom:5px">電子郵件</div>
+          <div style="border:1px solid var(--blue);border-radius:var(--radius-sm);padding:11px 14px;display:flex;align-items:center;gap:8px;background:var(--blue-l)"><i class="ti ti-mail" style="font-size:15px;color:var(--txt3)"></i><span style="font-size:13px;color:var(--txt)">chloe@example.com</span></div>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><span style="font-size:12px;font-weight:500;color:var(--txt2)">密碼</span><span style="font-size:12px;color:var(--blue);cursor:pointer" onclick="showPage('forgot')">忘記密碼？</span></div>
+          <div style="border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:11px 14px;display:flex;align-items:center;gap:8px"><i class="ti ti-lock" style="font-size:15px;color:var(--txt3)"></i><span style="font-size:13px;color:var(--txt);flex:1">••••••••</span><i class="ti ti-eye" style="font-size:15px;color:var(--txt3);cursor:pointer"></i></div>
+        </div>
+      </div>
+      <button class="btn-primary" style="background:var(--blue);margin-bottom:14px" onclick="showPage('main')">登入</button>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><div style="flex:1;height:0.5px;background:var(--border)"></div><div style="font-size:12px;color:var(--txt3)">或</div><div style="flex:1;height:0.5px;background:var(--border)"></div></div>
+      <button class="btn-secondary" onclick="showPage('main')"><i class="ti ti-brand-google" style="font-size:18px;color:#EA4335"></i>使用 Google 帳號登入</button>
+      <div style="text-align:center;font-size:13px;color:var(--txt3);margin-top:16px">還沒有帳號？<span style="color:var(--blue);cursor:pointer;font-weight:500" onclick="showPage('quiz')">立即註冊</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FORGOT -->
+<div class="page" id="page-forgot">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div style="max-width:360px;width:100%">
+      <div style="font-size:13px;color:var(--blue);cursor:pointer;margin-bottom:20px;display:flex;align-items:center;gap:4px" onclick="showPage('login')"><i class="ti ti-arrow-left" style="font-size:14px"></i>返回登入</div>
+      <div style="text-align:center;margin-bottom:28px">
+        <div style="width:56px;height:56px;border-radius:16px;background:var(--amber-l);border:0.5px solid var(--amber-b);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:28px;color:var(--amber)"><i class="ti ti-mail"></i></div>
+        <div style="font-size:22px;font-weight:700;color:var(--txt)">重設密碼</div>
+        <div style="font-size:13px;color:var(--txt2);margin-top:6px">輸入你的 Email，我們會寄送重設連結</div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:12px;font-weight:500;color:var(--txt2);margin-bottom:5px">電子郵件</div>
+        <div style="border:1px solid var(--amber);border-radius:var(--radius-sm);padding:11px 14px;display:flex;align-items:center;gap:8px;background:var(--amber-l)"><i class="ti ti-mail" style="font-size:15px;color:var(--txt3)"></i><span style="font-size:13px;color:var(--txt)">chloe@example.com</span></div>
+      </div>
+      <button class="btn-primary" style="background:var(--amber);margin-bottom:12px">寄送重設連結</button>
+      <div style="background:var(--amber-l);border-radius:var(--radius-sm);padding:12px 14px;border:0.5px solid var(--amber-b);font-size:12px;color:var(--amber-d);line-height:1.6;display:flex;align-items:flex-start;gap:8px"><i class="ti ti-circle-check" style="font-size:16px;color:var(--teal);flex-shrink:0;margin-top:1px"></i>重設連結已寄出，請查看信箱。沒收到？確認信箱是否正確，或查看垃圾信件匣。</div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ INTRO (新增：測驗前背景導頁 — 修正問題1) -->
+<div class="page" id="page-quiz-intro">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div style="max-width:480px;width:100%">
+      <div class="quiz-intro-card">
+        <div style="position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(83,74,183,.1) 0%,transparent 70%);top:-60px;right:-60px;pointer-events:none"></div>
+        <div style="font-size:11px;font-weight:500;color:var(--purple);letter-spacing:.5px;margin-bottom:10px">時空特務認證測驗</div>
+        <div style="font-size:26px;font-weight:700;color:var(--txt);margin-bottom:12px;line-height:1.2">時空修正者：<br>遺失的 25 小時</div>
+        <div style="font-size:14px;color:var(--purple-d);line-height:1.8">你是一名穿越未來執行任務的時空特務。<br><br>但在一次傳送中，你意外掉進了「時間停滯維度」，這裡的時間不會流動，但你的注意力正被奇怪的訊號慢慢干擾。<br><br>想回到現實世界，你必須在傳送門關閉前修好時空儀器。</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border-radius:var(--radius-sm);border:0.5px solid var(--border)">
+          <div style="width:32px;height:32px;border-radius:9px;background:var(--purple-l);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--purple);flex-shrink:0"><i class="ti ti-help-circle"></i></div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--txt)">共 8 道測驗題</div><div style="font-size:11px;color:var(--txt3);margin-top:1px">依照你的直覺回答，沒有對錯</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border-radius:var(--radius-sm);border:0.5px solid var(--border)">
+          <div style="width:32px;height:32px;border-radius:9px;background:var(--teal-l);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--teal);flex-shrink:0"><i class="ti ti-stars"></i></div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--txt)">測出你的專屬導航角色</div><div style="font-size:11px;color:var(--txt3);margin-top:1px">靈感探險家 / 任務指揮官 / 能量連線者 / 溫柔協作者 / 情緒感應者</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border-radius:var(--radius-sm);border:0.5px solid var(--border)">
+          <div style="width:32px;height:32px;border-radius:9px;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--amber);flex-shrink:0"><i class="ti ti-clock"></i></div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--txt)">約需 2–3 分鐘</div><div style="font-size:11px;color:var(--txt3);margin-top:1px">完成後可隨時在設定中更改</div></div>
+        </div>
+      </div>
+      <button class="btn-primary" style="background:var(--purple);font-size:15px;padding:14px" onclick="window._quizIntroSeen=true;showPage('quiz')"><i class="ti ti-rocket" style="font-size:16px;margin-right:6px"></i>開始時空旅行，進入第一題</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="page" id="page-quiz">
+  <div class="page-header">
+    <div><div class="page-title">角色測驗</div><div class="page-sub">時空修正者：遺失的 25 小時</div></div>
+    <div style="font-size:13px;color:var(--txt3)" id="quiz-progress">1 / 8</div>
+  </div>
+  <div class="page-content">
+    <div style="max-width:560px">
+      <div style="background:var(--purple-l);border-radius:var(--radius-sm);padding:6px 12px;border:0.5px solid var(--purple-b);display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--purple-d);margin-bottom:14px" id="quiz-phase">第一階段：喚醒導航 AI</div>
+      <div style="width:100%;height:4px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:20px"><div id="quiz-bar" style="height:100%;background:var(--purple);border-radius:4px;width:16.6%;transition:width .4s"></div></div>
+      <div style="font-size:17px;font-weight:500;color:var(--txt);line-height:1.5;margin-bottom:18px" id="quiz-q">傳送門電力僅剩 10%，導航 AI 終於甦醒。你希望它的初始語音設定是？</div>
+      <div id="quiz-opts"></div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn-secondary" id="quiz-prev" onclick="quizPrev()" style="flex:1" disabled>上一題</button>
+        <button class="btn-primary" id="quiz-next" onclick="quizNext()" style="flex:2;background:var(--purple)" disabled>下一題</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WELCOME -->
+<div class="page" id="page-welcome">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div style="max-width:420px;width:100%;text-align:center">
+      <div style="width:64px;height:64px;border-radius:50%;background:var(--teal-l);border:0.5px solid var(--teal-b);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;color:var(--teal)"><i class="ti ti-circle-check"></i></div>
+      <div style="font-size:28px;font-weight:700;color:var(--txt);margin-bottom:4px">歡迎，Chloe</div>
+      <div style="font-size:14px;color:var(--txt2);margin-bottom:28px">帳號建立完成</div>
+      <div id="welcome-role-card" style="border-radius:var(--radius);padding:16px 20px;margin-bottom:16px;text-align:left">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div id="welcome-icon" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;flex-shrink:0"></div>
+          <div>
+            <div style="font-size:12px;margin-bottom:2px" id="welcome-role-lbl">你的導航角色</div>
+            <div style="font-size:18px;font-weight:700" id="welcome-role-name">靈感探險家</div>
+            <div style="font-size:12px;margin-top:2px" id="welcome-role-sub">對應 Big Five：開放性（Openness）</div>
+          </div>
+        </div>
+        <div style="font-size:12px;line-height:1.7;padding-top:10px;border-top:0.5px solid rgba(0,0,0,.08)" id="welcome-role-desc"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px;text-align:left">
+        <div style="font-size:13px;font-weight:500;color:var(--txt);margin-bottom:4px">接下來可以做...</div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)"><div style="width:32px;height:32px;border-radius:9px;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--blue)"><i class="ti ti-list-check"></i></div><div><div style="font-size:13px;font-weight:500;color:var(--txt)">新增今日任務</div><div style="font-size:11px;color:var(--txt3)">設定你想完成的事</div></div></div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm)"><div id="wc-icon2" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px"><i class="ti ti-clock"></i></div><div><div style="font-size:13px;font-weight:500;color:var(--txt)">開始第一次專注</div><div style="font-size:11px;color:var(--txt3)">試試計時器功能</div></div></div>
+      </div>
+      <button class="btn-primary" id="welcome-btn" onclick="showPage('main')">進入任務基地</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="page" id="page-main">
+  <div class="page-header">
+    <div><div class="page-title">任務基地</div><div class="page-sub" id="main-date">5月18日，星期一</div></div>
+    <div class="badge" id="main-badge" style="background:var(--r-light);color:var(--r-dark)"><i class="ti ti-stars"></i><span id="main-badge-txt">星眠導航者</span></div>
+  </div>
+  <div class="page-content">
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:20px">
+      <div>
+        <div class="ai-msg" style="margin-bottom:12px">
+          <div class="ai-tag"><i class="ti ti-stars" id="main-ai-icon"></i><span id="main-ai-tag">導航 AI</span></div>
+          <div class="ai-body" id="main-ai-text">一切都在掌握中，繼續保持深度的節律。先完成眼前這一步，其他的等一下再處理。</div>
+        </div>
+        <div class="sec-lbl">今日任務</div>
+        <div id="main-tasks"></div>
+        <button style="width:100%;padding:10px;border-radius:var(--radius-sm);border:1px dashed var(--border2);background:transparent;font-size:13px;color:var(--txt3);cursor:pointer;font-family:var(--font);margin-top:4px"><i class="ti ti-plus" style="font-size:13px;margin-right:4px"></i>新增任務</button>
+
+        <!-- 修正問題3：動態時程表整合進主畫面 -->
+        <div style="margin-top:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <div class="sec-lbl" style="margin-bottom:0">今日排程</div>
+            <div style="display:flex;gap:5px">
+              <div id="main-sv-d" style="padding:4px 10px;border-radius:var(--radius-sm);border:0.5px solid var(--r-border);background:var(--r-light);font-size:11px;font-weight:500;color:var(--r-dark);cursor:pointer" onclick="mainSchedView('d')">今日</div>
+              <div id="main-sv-w" style="padding:4px 10px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:var(--card);font-size:11px;font-weight:500;color:var(--txt3);cursor:pointer" onclick="mainSchedView('w')">本週</div>
+              <div id="main-sv-m" style="padding:4px 10px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:var(--card);font-size:11px;font-weight:500;color:var(--txt3);cursor:pointer" onclick="mainSchedView('m')">本月</div>
+            </div>
+          </div>
+          <div class="card" style="padding:14px 16px">
+            <!-- 今日視圖 -->
+            <div id="main-sched-d">
+              <div id="main-sched-tl"></div>
+            </div>
+            <!-- 本週視圖 -->
+            <div id="main-sched-w" style="display:none">
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px">
+                <div style="text-align:center;font-size:10px;color:var(--txt3);padding:3px 0">一</div>
+                <div style="text-align:center;font-size:10px;color:var(--txt3);padding:3px 0">二</div>
+                <div style="text-align:center;font-size:10px;color:var(--txt3);padding:3px 0">三</div>
+                <div style="text-align:center;font-size:10px;color:var(--txt3);padding:3px 0">四</div>
+                <div style="text-align:center;font-size:10px;color:var(--txt3);padding:3px 0">五</div>
+                <div style="text-align:center;font-size:10px;color:var(--txt3);padding:3px 0">六</div>
+                <div style="text-align:center;font-size:10px;color:var(--txt3);padding:3px 0">日</div>
+              </div>
+              <div id="main-week-grid" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+            <!-- 本月視圖 -->
+            <div id="main-sched-m" style="display:none">
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px" id="main-month-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card" style="text-align:center;padding:24px 16px">
+          <div style="font-size:11px;color:var(--txt3);margin-bottom:12px">目前衝刺 · 第 3 / 4 段</div>
+          <svg width="160" height="160" viewBox="0 0 160 160" style="display:block;margin:0 auto 12px">
+            <circle cx="80" cy="80" r="66" fill="none" stroke="var(--r-light)" stroke-width="8"/>
+            <circle cx="80" cy="80" r="66" fill="none" id="timer-ring" stroke="var(--r-accent)" stroke-width="8" stroke-dasharray="415" stroke-dashoffset="140" stroke-linecap="round" transform="rotate(-90 80 80)"/>
+            <text x="80" y="75" text-anchor="middle" dominant-baseline="central" font-size="32" font-weight="700" font-family="'Noto Sans TC',sans-serif" fill="var(--txt)" id="timer-display">18:32</text>
+            <text x="80" y="98" text-anchor="middle" dominant-baseline="central" font-size="11" font-family="'Noto Sans TC',sans-serif" fill="#9A9890">衝刺中</text>
+          </svg>
+          <div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--r-accent)"></div>
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--r-accent)"></div>
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--r-light);border:1px solid var(--r-border)"></div>
+            <div style="width:8px;height:8px;border-radius:50%;border:1px solid var(--border)"></div>
+          </div>
+          <!-- HELP 按鈕：在計時器下方，全寬紅色大按鈕 -->
+          <button onclick="showPage('distract')" style="width:100%;padding:12px;border-radius:var(--radius-sm);border:none;background:#E24B4A;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.5px;box-shadow:0 0 20px rgba(226,75,74,0.5);margin-bottom:10px;transition:opacity .15s" onmouseover="this.style.opacity='.88'" onmouseout="this.style.opacity='1'">
+            <i class="ti ti-alert-triangle" style="font-size:15px"></i>⚠ HELP — 我分心了，需要幫助
+          </button>
+          <div style="display:flex;gap:8px">
+            <button class="btn-secondary" style="flex:1;padding:10px"><i class="ti ti-player-pause" style="font-size:14px"></i></button>
+            <button class="btn-primary" style="flex:2;padding:10px" id="main-next-btn">下一段</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="metric"><div class="metric-lbl">今日時數</div><div class="metric-val" style="font-size:22px;" id="stat-hrs">3:40</div><div class="metric-sub">目標 4 小時</div></div>
+          <div class="metric"><div class="metric-lbl">分心次數</div><div class="metric-val" style="font-size:22px;" id="stat-dist">2 次</div><div class="metric-sub">比昨天少 1</div></div>
+        </div>
+        <div class="card" style="padding:12px 14px">
+          <div class="sec-lbl">快速跳轉</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--txt2)" onclick="showPage('distract')"><i class="ti ti-alert-triangle" style="font-size:14px;color:var(--red)"></i>模擬分心偵測</div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--txt2)" onclick="showPage('schedule')"><i class="ti ti-calendar-event" style="font-size:14px;color:var(--blue)"></i>查看完整時程表</div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--txt2)" onclick="showPage('stats')"><i class="ti ti-chart-bar" style="font-size:14px;color:var(--teal)"></i>今日統計回顧</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TIMER -->
+<div class="page" id="page-timer">
+  <div class="page-header"><div><div class="page-title">專注計時器</div><div class="page-sub">製作問卷題目草稿</div></div><div class="badge" id="timer-badge" style="background:var(--r-light);color:var(--r-dark)">衝刺中</div></div>
+  <div class="page-content" style="max-width:480px">
+    <div class="ai-msg" style="margin-bottom:16px">
+      <div class="ai-tag"><i class="ti ti-stars" id="t2-ai-icon"></i><span id="t2-ai-tag">導航 AI</span></div>
+      <div class="ai-body" id="t2-ai-text">最後一段！完成這段，就去領取你的補給品（休息）。</div>
+    </div>
+    <div style="text-align:center;padding:32px 0">
+      <svg width="200" height="200" viewBox="0 0 200 200" style="display:block;margin:0 auto 16px">
+        <circle cx="100" cy="100" r="84" fill="none" stroke="var(--r-light)" stroke-width="10"/>
+        <circle cx="100" cy="100" r="84" fill="none" stroke="var(--r-accent)" stroke-width="10" stroke-dasharray="528" stroke-dashoffset="175" stroke-linecap="round" transform="rotate(-90 100 100)"/>
+        <text x="100" y="93" text-anchor="middle" dominant-baseline="central" font-size="40" font-weight="700" font-family="'Space Mono',monospace" fill="var(--txt)">18:32</text>
+        <text x="100" y="122" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="'Noto Sans TC',sans-serif" fill="#9A9890">剩餘時間</text>
+      </svg>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:24px">
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--r-accent)"></div>
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--r-accent)"></div>
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--r-light);border:1px solid var(--r-border)"></div>
+        <div style="width:10px;height:10px;border-radius:50%;border:1px solid var(--border)"></div>
+      </div>
+      <div style="display:flex;gap:10px;max-width:300px;margin:0 auto">
+        <button class="btn-secondary" style="flex:1"><i class="ti ti-player-pause" style="font-size:16px"></i> 暫停</button>
+        <button class="btn-primary" style="flex:2" id="timer-next-btn">下一段 →</button>
+      </div>
+    </div>
+    <div class="sec-lbl">今日任務清單</div>
+    <div id="timer-tasks"></div>
+  </div>
+</div>
+
+<!-- DISTRACT -->
+<div class="page" id="page-distract">
+  <div class="page-header"><div><div class="page-title">分心偵測</div><div class="page-sub">偵測到你已離開任務</div></div></div>
+  <div class="page-content" style="max-width:520px">
+    <div style="background:var(--red-l);border-radius:var(--radius);padding:16px 20px;border:0.5px solid var(--red-b);margin-bottom:20px">
+      <div style="font-size:12px;font-weight:500;color:var(--red-d);margin-bottom:6px"><i class="ti ti-alert-triangle" style="font-size:14px;margin-right:4px"></i>分心偵測警示</div>
+      <div style="font-size:22px;font-weight:700;color:var(--red-d);margin-bottom:2px">你已分心 <span style="color:var(--red)">28 分鐘</span></div>
+      <div style="font-size:13px;color:var(--red-d)">視窗切換 6 次</div>
+    </div>
+    <div class="sec-lbl">切換紀錄</div>
+    <div style="margin-bottom:16px">
+      <div class="ds-row"><i class="ti ti-brand-instagram ds-icon" style="color:var(--red)"></i><div class="ds-name">Instagram</div><div class="ds-dur">18 分鐘</div><div class="ds-bar-wrap"><div class="ds-bar" style="width:60%;background:var(--red)"></div></div></div>
+      <div class="ds-row"><i class="ti ti-message ds-icon" style="color:var(--blue)"></i><div class="ds-name">Line</div><div class="ds-dur">8 分鐘</div><div class="ds-bar-wrap"><div class="ds-bar" style="width:27%;background:var(--blue)"></div></div></div>
+      <div class="ds-row"><i class="ti ti-world ds-icon" style="color:var(--txt3)"></i><div class="ds-name">其他網頁</div><div class="ds-dur">2 分鐘</div><div class="ds-bar-wrap"><div class="ds-bar" style="width:7%;background:var(--txt3)"></div></div></div>
+    </div>
+
+    <!-- 修正問題5：加入互動式紀錄分類按鈕 -->
+    <div class="card" style="padding:14px 16px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:500;color:var(--txt);margin-bottom:4px"><i class="ti ti-adjustments" style="font-size:14px;margin-right:4px;color:var(--r-accent)"></i>這段時間的性質？</div>
+      <div style="font-size:12px;color:var(--txt2);margin-bottom:12px">幫助系統精準校正，區分真正的分心和工作用途</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px" id="distract-classify">
+        <button onclick="classifyDistract(this,'social')" style="padding:8px 14px;border-radius:20px;border:1px solid var(--red-b);background:var(--red-l);font-size:12px;font-weight:500;color:var(--red-d);cursor:pointer;font-family:var(--font);transition:all .15s"><i class="ti ti-brand-instagram" style="font-size:13px;margin-right:4px"></i>社群分心</button>
+        <button onclick="classifyDistract(this,'work')" style="padding:8px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--card);font-size:12px;font-weight:500;color:var(--txt2);cursor:pointer;font-family:var(--font);transition:all .15s"><i class="ti ti-briefcase" style="font-size:13px;margin-right:4px"></i>這是工作用途</button>
+        <button onclick="classifyDistract(this,'research')" style="padding:8px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--card);font-size:12px;font-weight:500;color:var(--txt2);cursor:pointer;font-family:var(--font);transition:all .15s"><i class="ti ti-search" style="font-size:13px;margin-right:4px"></i>查資料</button>
+        <button onclick="classifyDistract(this,'none')" style="padding:8px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--card);font-size:12px;font-weight:500;color:var(--txt2);cursor:pointer;font-family:var(--font);transition:all .15s"><i class="ti ti-x" style="font-size:13px;margin-right:4px"></i>不要紀錄</button>
+      </div>
+      <div id="classify-feedback" style="display:none;margin-top:10px;font-size:12px;color:var(--r-dark);background:var(--r-light);border-radius:var(--radius-sm);padding:8px 12px;border:0.5px solid var(--r-border)"></div>
+    </div>
+
+    <div id="distract-ai" class="ai-msg" style="margin-bottom:16px">
+      <div class="ai-tag"><i class="ti ti-stars" id="dist-icon"></i><span id="dist-tag">導航 AI</span></div>
+      <div class="ai-body" id="dist-txt">你剛剛分心了沒關係，現在回來就好。大腦需要一點時間重新進入狀態。</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn-primary" id="dist-warmup-btn" onclick="showPage('warmup')">啟動專注熱機</button>
+      <button class="btn-secondary" onclick="showPage('main')">直接回到專注</button>
+    </div>
+  </div>
+</div>
+
+<!-- WARMUP -->
+<div class="page" id="page-warmup">
+  <div class="page-header"><div><div class="page-title">專注熱機</div><div class="page-sub">2–3 分鐘，幫大腦重新預熱</div></div></div>
+  <div class="page-content" style="max-width:480px">
+    <div style="background:var(--amber-l);border-radius:var(--radius);padding:14px 18px;border:0.5px solid var(--amber-b);margin-bottom:20px">
+      <div style="font-size:13px;font-weight:500;color:var(--amber-d);margin-bottom:2px">你剛剛分心了 28 分鐘</div>
+      <div style="font-size:22px;font-weight:700;color:var(--txt)">回來了！先做一件小事吧</div>
+      <div style="font-size:13px;color:var(--amber-d);margin-top:4px">完成後，再回到正式專注</div>
+    </div>
+    <div class="sec-lbl">選一個來開始</div>
+    <div class="wu-task" onclick="startWarmup(this)" style="border-color:var(--amber-b);background:var(--amber-l)">
+      <div class="wu-icon" style="background:var(--amber);color:#fff"><i class="ti ti-files"></i></div>
+      <div><div class="wu-name" style="color:var(--amber-d)">整理桌面上的三個檔案</div><div class="wu-dur">約 2 分鐘</div></div>
+      <i class="ti ti-chevron-right" style="font-size:15px;color:var(--amber)"></i>
+    </div>
+    <div class="wu-task" onclick="startWarmup(this)">
+      <div class="wu-icon" style="background:var(--blue-l);color:var(--blue)"><i class="ti ti-list-check"></i></div>
+      <div><div class="wu-name">寫下今天還剩什麼要做</div><div class="wu-dur">約 3 分鐘</div></div>
+      <i class="ti ti-chevron-right" style="font-size:15px;color:var(--txt3)"></i>
+    </div>
+    <div class="wu-task" onclick="startWarmup(this)">
+      <div class="wu-icon" style="background:var(--purple-l);color:var(--purple)"><i class="ti ti-ripple"></i></div>
+      <div><div class="wu-name">深呼吸 10 次，放鬆大腦</div><div class="wu-dur">約 2 分鐘</div></div>
+      <i class="ti ti-chevron-right" style="font-size:15px;color:var(--txt3)"></i>
+    </div>
+    <div id="warmup-timer" style="display:none;margin-top:12px">
+      <div class="card" style="text-align:center;padding:24px">
+        <div style="font-size:11px;color:var(--txt3);margin-bottom:10px" id="wu-task-name">整理桌面上的三個檔案</div>
+        <div style="font-size:48px;font-weight:700;color:var(--amber);font-family:var(--mono);margin-bottom:8px" id="wu-timer">02:00</div>
+        <div style="width:100%;height:6px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:16px"><div id="wu-bar" style="height:100%;background:var(--amber);border-radius:4px;width:100%;transition:width 1s linear"></div></div>
+        <div style="font-size:13px;color:var(--txt2);margin-bottom:16px">不需要完美，做完就好</div>
+        <button class="btn-primary" id="wu-done-btn" style="background:var(--amber);opacity:.4" disabled onclick="showPage('main')">任務完成！進入專注模式</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="page" id="page-schedule">
+  <div class="page-header">
+    <div>
+      <div class="page-title">動態時程表</div>
+      <!-- 修正問題4：加入週、月切換 tabs -->
+      <div style="display:flex;gap:5px;margin-top:8px">
+        <div id="sched-tab-d" style="padding:5px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--r-border);background:var(--r-light);font-size:12px;font-weight:500;color:var(--r-dark);cursor:pointer" onclick="swSchedTab('d')">今日</div>
+        <div id="sched-tab-w" style="padding:5px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:var(--card);font-size:12px;font-weight:500;color:var(--txt3);cursor:pointer" onclick="swSchedTab('w')">本週</div>
+        <div id="sched-tab-m" style="padding:5px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:var(--card);font-size:12px;font-weight:500;color:var(--txt3);cursor:pointer" onclick="swSchedTab('m')">本月</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;align-self:flex-start;margin-top:4px">
+      <div id="view-tl-btn" style="padding:6px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--r-border);background:var(--r-light);font-size:12px;font-weight:500;color:var(--r-dark);cursor:pointer" onclick="swSchedView('tl')"><i class="ti ti-calendar" style="font-size:13px"></i></div>
+      <div id="view-ls-btn" style="padding:6px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:var(--card);font-size:12px;font-weight:500;color:var(--txt3);cursor:pointer" onclick="swSchedView('ls')"><i class="ti ti-list" style="font-size:13px"></i></div>
+    </div>
+  </div>
+  <div class="page-content">
+    <!-- 今日視圖 -->
+    <div id="sched-view-d">
+      <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+        <div>
+          <div class="card" style="margin-bottom:14px;padding:14px 16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <div style="font-size:13px;font-weight:500;color:var(--txt)"><i class="ti ti-shield" style="font-size:14px;margin-right:4px;color:var(--r-accent)"></i>風險緩衝度</div>
+              <div style="font-size:14px;font-weight:700;color:var(--r-accent)" id="sched-buf-val">20%</div>
+            </div>
+            <input type="range" id="sched-buf" min="0" max="50" value="20" step="5" style="width:100%;accent-color:var(--r-accent)" oninput="updSchedBuf(this.value)">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--txt3);margin-top:4px"><span>無緩衝</span><span>最大 50%</span></div>
+          </div>
+          <!-- 新增任務輸入區 -->
+          <div class="card" style="margin-bottom:14px;padding:14px 16px">
+            <div style="font-size:13px;font-weight:500;color:var(--txt);margin-bottom:10px"><i class="ti ti-plus" style="font-size:14px;margin-right:4px;color:var(--r-accent)"></i>新增任務到排程</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <input id="new-task-name" placeholder="任務名稱（例如：撰寫結論段落）" style="border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:9px 12px;font-size:13px;font-family:var(--font);color:var(--txt);background:var(--card);outline:none;width:100%;transition:border-color .15s" onfocus="this.style.borderColor='var(--r-accent)'" onblur="this.style.borderColor='var(--border2)'">
+              <div style="display:flex;gap:8px">
+                <div style="flex:1">
+                  <div style="font-size:11px;color:var(--txt3);margin-bottom:4px">預計時間（分鐘）</div>
+                  <input id="new-task-dur" type="number" value="30" min="5" max="180" style="width:100%;border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:9px 12px;font-size:13px;font-family:var(--font);color:var(--txt);background:var(--card);outline:none;transition:border-color .15s" onfocus="this.style.borderColor='var(--r-accent)'" onblur="this.style.borderColor='var(--border2)'">
+                </div>
+                <div style="flex:1">
+                  <div style="font-size:11px;color:var(--txt3);margin-bottom:4px">優先度</div>
+                  <select id="new-task-pri" style="width:100%;border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:9px 12px;font-size:13px;font-family:var(--font);color:var(--txt);background:var(--card);outline:none">
+                    <option value="high">🔴 高</option>
+                    <option value="mid" selected>🟡 中</option>
+                    <option value="low">🟢 低</option>
+                  </select>
+                </div>
+              </div>
+              <button onclick="addSchedTask()" style="width:100%;padding:10px;border-radius:var(--radius-sm);border:none;background:var(--r-accent);color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:6px"><i class="ti ti-calendar-plus" style="font-size:14px"></i>加入排程</button>
+            </div>
+            <div id="add-task-feedback" style="display:none;margin-top:8px;padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:500"></div>
+          </div>
+          <div id="sched-tl-view">
+            <div class="sec-lbl">今日時程（含緩衝）</div>
+            <div id="sched-tl"></div>
+          </div>
+          <div id="sched-ls-view" style="display:none">
+            <div class="sec-lbl">任務清單</div>
+            <div id="sched-ls"></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="grid-2" style="gap:8px">
+            <div class="metric"><div class="metric-lbl">任務數</div><div class="metric-val" style="font-size:20px;color:var(--r-accent)" id="sched-stat-count">4 項</div></div>
+            <div class="metric"><div class="metric-lbl">緩衝時間</div><div class="metric-val" style="font-size:20px;color:var(--teal)" id="sched-stat-buf">29分</div></div>
+            <div class="metric"><div class="metric-lbl">預計完成</div><div class="metric-val" style="font-size:20px;color:var(--amber)" id="sched-stat-end">12:14</div></div>
+            <div class="metric"><div class="metric-lbl">完成率</div><div class="metric-val" style="font-size:20px;color:var(--teal)">25%</div></div>
+          </div>
+          <!-- 延誤模擬：可自訂時間 -->
+          <div class="card" style="padding:14px 16px">
+            <div class="sec-lbl">延誤模擬</div>
+            <div style="font-size:12px;color:var(--txt2);margin-bottom:10px">如果第一個任務延誤了...</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+              <input id="delay-mins" type="number" value="30" min="1" max="120"
+                style="width:72px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:8px 10px;font-size:16px;font-weight:700;font-family:var(--mono);color:var(--r-accent);background:var(--card);outline:none;text-align:center;transition:border-color .15s"
+                onfocus="this.style.borderColor='var(--r-accent)'"
+                onblur="this.style.borderColor='var(--border2)'"
+                oninput="updDelayPreview()">
+              <div style="font-size:13px;color:var(--txt2)">分鐘</div>
+              <div style="flex:1"></div>
+              <div style="display:flex;gap:4px">
+                <button onclick="adjDelay(-5)" style="width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border2);background:var(--card);font-size:14px;cursor:pointer;color:var(--txt2);display:flex;align-items:center;justify-content:center">−</button>
+                <button onclick="adjDelay(5)"  style="width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border2);background:var(--card);font-size:14px;cursor:pointer;color:var(--txt2);display:flex;align-items:center;justify-content:center">＋</button>
+              </div>
+            </div>
+            <div id="delay-preview" style="font-size:12px;color:var(--txt3);margin-bottom:10px;padding:7px 10px;background:var(--bg);border-radius:var(--radius-sm)">預計完成時間將延後至 <span id="delay-preview-time" style="font-weight:600;color:var(--amber)">12:44</span></div>
+            <button class="btn-primary" id="delay-btn" onclick="simDelay()"><i class="ti ti-refresh" style="font-size:14px;margin-right:5px"></i>模擬延誤，重新排程</button>
+            <div id="delay-result" style="display:none;margin-top:10px;background:var(--r-light);border-radius:var(--radius-sm);padding:10px 12px;border:0.5px solid var(--r-border)">
+              <div style="font-size:11px;font-weight:500;color:var(--r-dark);margin-bottom:4px"><i class="ti ti-refresh" style="font-size:12px;margin-right:3px"></i>時程已重新分配</div>
+              <div style="font-size:12px;color:var(--r-dark);line-height:1.6" id="delay-msg"></div>
+              <button onclick="resetDelay()" style="margin-top:8px;padding:5px 12px;border-radius:20px;border:0.5px solid var(--r-border);background:transparent;font-size:11px;font-weight:500;color:var(--r-dark);cursor:pointer;font-family:var(--font)">重置排程</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 本週視圖 -->
+    <div id="sched-view-w" style="display:none">
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px;text-align:center">
+        <div style="font-size:12px;font-weight:500;color:var(--txt3)">週一</div><div style="font-size:12px;font-weight:500;color:var(--txt3)">週二</div><div style="font-size:12px;font-weight:500;color:var(--txt3)">週三</div><div style="font-size:12px;font-weight:500;color:var(--txt3)">週四</div><div style="font-size:12px;font-weight:500;color:var(--r-accent)">週五(今)</div><div style="font-size:12px;font-weight:500;color:var(--txt3)">週六</div><div style="font-size:12px;font-weight:500;color:var(--txt3)">週日</div>
+      </div>
+      <div id="sched-week-content"></div>
+    </div>
+    <!-- 本月視圖 -->
+    <div id="sched-view-m" style="display:none">
+      <div style="font-size:16px;font-weight:500;color:var(--txt);margin-bottom:14px">2026 年 5 月</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">
+        <div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">日</div><div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">一</div><div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">二</div><div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">三</div><div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">四</div><div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">五</div><div style="text-align:center;font-size:11px;color:var(--txt3);padding:4px">六</div>
+      </div>
+      <div id="sched-month-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="page" id="page-stats">
+  <div class="page-header">
+    <div><div class="page-title">今日統計</div><div class="page-sub">5月18日表現回顧</div></div>
+    <div class="badge" id="stats-badge" style="background:var(--r-light);color:var(--r-dark)"><i class="ti ti-stars" id="stats-badge-icon"></i><span id="stats-badge-txt">星眠導航者</span></div>
+  </div>
+  <div class="page-content">
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+      <div>
+        <div class="ai-msg" style="margin-bottom:16px">
+          <div class="ai-tag"><i class="ti ti-stars" id="stats-ai-icon"></i><span id="stats-ai-tag">導航 AI 今日總結</span></div>
+          <div class="ai-body" id="stats-ai-text">今天你完成了 3 個任務，專注時數 3 小時 40 分，是本週最好的一天。分心了 2 次，都很快回來了。好好休息，明天繼續。</div>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="metric"><div class="metric-lbl">專注時數</div><div class="metric-val" style="color:var(--r-accent)" id="s-hrs">3:40</div><div class="metric-sub">目標 4 小時</div></div>
+          <div class="metric"><div class="metric-lbl">任務完成</div><div class="metric-val" style="color:var(--r-accent)">3 / 4</div><div class="metric-sub">完成率 75%</div></div>
+          <div class="metric"><div class="metric-lbl">分心次數</div><div class="metric-val" style="color:var(--r-accent)">2 次</div><div class="metric-sub">比昨天少 1 次</div></div>
+          <div class="metric"><div class="metric-lbl" id="s-extra-lbl">熱機使用</div><div class="metric-val" style="color:var(--r-accent)" id="s-extra-val">1 次</div><div class="metric-sub" id="s-extra-sub">成功回到狀態</div></div>
+        </div>
+        <div class="card" style="padding:14px 16px;margin-bottom:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <div style="font-size:13px;font-weight:500;color:var(--txt)">本週專注時數</div>
+            <div style="font-size:12px;color:var(--r-accent)" id="s-avg-lbl">日均 3.2 小時</div>
+          </div>
+          <div class="bar-chart" id="stats-bars"></div>
+        </div>
+        <div class="card" style="padding:14px 16px">
+          <div style="font-size:13px;font-weight:500;color:var(--txt);margin-bottom:12px">分心來源分析</div>
+          <div class="ds-row"><i class="ti ti-brand-instagram ds-icon" style="color:var(--red)"></i><div class="ds-name">Instagram</div><div class="ds-dur">18 分鐘</div><div class="ds-bar-wrap"><div class="ds-bar" style="width:60%;background:var(--red)"></div></div></div>
+          <div class="ds-row"><i class="ti ti-message ds-icon" style="color:var(--blue)"></i><div class="ds-name">Line</div><div class="ds-dur">7 分鐘</div><div class="ds-bar-wrap"><div class="ds-bar" style="width:23%;background:var(--blue)"></div></div></div>
+          <div class="ds-row"><i class="ti ti-world ds-icon" style="color:var(--txt3)"></i><div class="ds-name">其他網頁</div><div class="ds-dur">5 分鐘</div><div class="ds-bar-wrap"><div class="ds-bar" style="width:17%;background:var(--txt3)"></div></div></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card" style="padding:14px 16px">
+          <div class="sec-lbl">AI 個人化洞察</div>
+          <div style="display:flex;flex-direction:column;gap:8px" id="stats-insights"></div>
+        </div>
+        <div class="card" style="padding:14px 16px">
+          <div class="sec-lbl">連續作戰天數</div>
+          <div style="font-size:28px;font-weight:700;color:var(--r-accent);margin-bottom:8px" id="s-streak-val">5 天</div>
+          <div style="display:flex;gap:4px" id="s-streak-dots"></div>
+        </div>
+        <div class="card" style="padding:14px 16px">
+          <div class="sec-lbl" id="s-compare-lbl">本週 vs 上週</div>
+          <div id="s-compare"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="page-header"><div><div class="page-title">設定</div><div class="page-sub">個人化與帳號管理</div></div></div>
+  <div class="page-content">
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--card);border-radius:var(--radius);border:0.5px solid var(--r-border);background:var(--r-light);margin-bottom:20px">
+          <div style="width:48px;height:48px;border-radius:50%;background:var(--r-accent);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;flex-shrink:0" id="set-avatar"><i class="ti ti-stars"></i></div>
+          <div><div style="font-size:16px;font-weight:500;color:var(--txt)">Chloe Chen</div><div style="font-size:12px;margin-top:2px" id="set-role-name" style="color:var(--r-accent)">星眠導航者</div></div>
+          <button style="margin-left:auto;padding:6px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--r-border);background:var(--card);font-size:12px;color:var(--r-accent);cursor:pointer;font-family:var(--font)">編輯</button>
+        </div>
+        <div class="sec-lbl">導航角色</div>
+        <div style="margin-bottom:20px" id="set-roles"></div>
+        <div class="sec-lbl">通知設定</div>
+        <div class="card" style="padding:4px 0;margin-bottom:20px">
+          <div class="toggle-row" style="padding:12px 16px">
+            <div class="toggle-icon" style="background:var(--blue-l)"><i class="ti ti-bell" style="color:var(--blue)"></i></div>
+            <div class="toggle-info"><div class="toggle-title">分心偵測提醒</div><div class="toggle-sub">切換 app 超過設定時間時通知</div></div>
+            <div class="toggle-switch" id="tog1" style="background:var(--r-accent)" onclick="togSwitch('tog1')"><div class="toggle-dot" style="left:20px"></div></div>
+          </div>
+          <div class="toggle-row" style="padding:12px 16px">
+            <div class="toggle-icon" style="background:var(--teal-l)"><i class="ti ti-filter" style="color:var(--teal)"></i></div>
+            <div class="toggle-info"><div class="toggle-title">智慧訊息過濾</div><div class="toggle-sub">專注中只通知重要訊息</div></div>
+            <div class="toggle-switch" id="tog2" style="background:var(--r-accent)" onclick="togSwitch('tog2')"><div class="toggle-dot" style="left:20px"></div></div>
+          </div>
+          <div class="toggle-row" style="padding:12px 16px">
+            <div class="toggle-icon" style="background:var(--amber-l)"><i class="ti ti-flame" style="color:var(--amber)"></i></div>
+            <div class="toggle-info"><div class="toggle-title">熱機提醒</div><div class="toggle-sub">分心後自動觸發熱機流程</div></div>
+            <div class="toggle-switch" id="tog3" style="background:var(--r-accent)" onclick="togSwitch('tog3')"><div class="toggle-dot" style="left:20px"></div></div>
+          </div>
+        </div>
+        <div class="sec-lbl">計時器偏好</div>
+        <div class="card" style="padding:14px 16px;margin-bottom:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div><div style="font-size:13px;font-weight:500;color:var(--txt)">專注時長</div><div style="font-size:11px;color:var(--txt3);margin-top:2px" id="set-dur-sub">25 分鐘</div></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button onclick="adjSetDur(-5)" style="width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg);font-size:14px;cursor:pointer;font-family:var(--font)">－</button>
+              <span style="font-size:16px;font-weight:500;min-width:32px;text-align:center" id="set-dur">25</span>
+              <button onclick="adjSetDur(5)" style="width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg);font-size:14px;cursor:pointer;font-family:var(--font)">＋</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:500;color:var(--txt)">休息時長</div><div style="font-size:11px;color:var(--txt3);margin-top:2px" id="set-brk-sub">5 分鐘</div></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button onclick="adjSetBrk(-1)" style="width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg);font-size:14px;cursor:pointer;font-family:var(--font)">－</button>
+              <span style="font-size:16px;font-weight:500;min-width:32px;text-align:center" id="set-brk">5</span>
+              <button onclick="adjSetBrk(1)" style="width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border2);background:var(--bg);font-size:14px;cursor:pointer;font-family:var(--font)">＋</button>
+            </div>
+          </div>
+        </div>
+        <div class="sec-lbl">帳號</div>
+        <div class="card" style="padding:4px 0">
+          <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:0.5px solid var(--border);cursor:pointer"><div style="width:30px;height:30px;border-radius:8px;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--blue)"><i class="ti ti-mail"></i></div><div style="flex:1"><div style="font-size:13px;font-weight:500">電子郵件</div><div style="font-size:11px;color:var(--txt3)">chloe@example.com</div></div><i class="ti ti-chevron-right" style="font-size:14px;color:var(--txt3)"></i></div>
+          <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:0.5px solid var(--border);cursor:pointer"><div style="width:30px;height:30px;border-radius:8px;background:var(--gray-l);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--gray)"><i class="ti ti-lock"></i></div><div style="flex:1"><div style="font-size:13px;font-weight:500">修改密碼</div><div style="font-size:11px;color:var(--txt3)">上次更改：30 天前</div></div><i class="ti ti-chevron-right" style="font-size:14px;color:var(--txt3)"></i></div>
+          <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer" onclick="showPage('splash')"><div style="width:30px;height:30px;border-radius:8px;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--amber)"><i class="ti ti-logout"></i></div><div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--amber-d)">登出</div></div><i class="ti ti-chevron-right" style="font-size:14px;color:var(--txt3)"></i></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card" style="padding:14px 16px">
+          <div class="sec-lbl">角色預設值</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border)"><div style="width:8px;height:8px;border-radius:50%;background:#8B5CF6"></div><div style="font-size:12px;color:var(--txt2);flex:1">靈感探險家</div><div style="font-size:11px;color:var(--txt3)">30分 · 自由探索</div></div>
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border)"><div style="width:8px;height:8px;border-radius:50%;background:#2563EB"></div><div style="font-size:12px;color:var(--txt2);flex:1">任務指揮官</div><div style="font-size:11px;color:var(--txt3)">25分 · 高效執行</div></div>
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border)"><div style="width:8px;height:8px;border-radius:50%;background:#F59E0B"></div><div style="font-size:12px;color:var(--txt2);flex:1">能量連線者</div><div style="font-size:11px;color:var(--txt3)">25分 · 共讀同步</div></div>
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border)"><div style="width:8px;height:8px;border-radius:50%;background:#10B981"></div><div style="font-size:12px;color:var(--txt2);flex:1">溫柔協作者</div><div style="font-size:11px;color:var(--txt3)">40分 · 溫和陪伴</div></div>
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 0"><div style="width:8px;height:8px;border-radius:50%;background:#EC4899"></div><div style="font-size:12px;color:var(--txt2);flex:1">情緒感應者</div><div style="font-size:11px;color:var(--txt3)">25分 · 情緒安撫</div></div>
+          </div>
+        </div>
+        <div class="card" style="padding:14px 16px">
+          <div class="sec-lbl">Firebase 對應</div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--txt2)">
+            <div style="display:flex;gap:7px;padding:5px 0;border-bottom:0.5px solid var(--border)"><i class="ti ti-database" style="color:var(--purple);flex-shrink:0;margin-top:1px"></i>角色設定 → Firestore</div>
+            <div style="display:flex;gap:7px;padding:5px 0;border-bottom:0.5px solid var(--border)"><i class="ti ti-bell" style="color:var(--blue);flex-shrink:0;margin-top:1px"></i>通知開關 → AsyncStorage</div>
+            <div style="display:flex;gap:7px;padding:5px 0"><i class="ti ti-clock" style="color:var(--amber);flex-shrink:0;margin-top:1px"></i>計時偏好 → AsyncStorage</div>
+          </div>
+        </div>
+        <div style="background:var(--red-l);border-radius:var(--radius);padding:12px 14px;border:0.5px solid var(--red-b);display:flex;align-items:center;gap:10px;cursor:pointer">
+          <div style="width:30px;height:30px;border-radius:8px;background:var(--red-l);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--red)"><i class="ti ti-trash"></i></div>
+          <div><div style="font-size:13px;font-weight:500;color:var(--red-d)">刪除帳號</div><div style="font-size:11px;color:var(--red)">所有資料將永久刪除</div></div>
+        </div>
+        <div style="text-align:center;font-size:11px;color:var(--txt3)">No More Later v1.0.0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end app-shell -->
+
+<script>
+const ROLES = {
+  explorer: { name:'靈感探險家', mode:'探索模式', accent:'#8B5CF6', light:'#F5F3FF', border:'#C4B5FD', dark:'#4C1D95', icon:'ti-sparkles', aiTag:'探索引導', aiMain:'換一條路線吧，先用 5 分鐘試試新的解法，也許會有意外收穫。', aiTimer:'你已經很接近了，換個角度想想，最後這段可以怎麼做得更有趣？', aiDist:'你剛剛繞了一段路沒關係，有時候新的刺激反而帶來靈感。現在選一種你喜歡的方式回來。', aiStats:'今天你完成了 3 個任務，而且每一個都用了不同的方式！繼續保持你的探索精神。', statExtra:'嘗試新方法', statExtraVal:'3 種', statExtraSub:'本週最多', statAvg:'日均 6.6 小時', insights:['你在自由切換任務模式時效率最高，明天可以試試「主題式」任務排法。','當任務太重複時你容易分心，建議把長任務切成幾個不同的小挑戰。','本週你解鎖了 3 種新的專注模式，持續探索！'], compareLbl:'本週探索', compare:[{l:'嘗試新方法',c:'3種',p:'上週 1種',u:true},{l:'任務完成率',c:'72%',p:'上週 65%',u:true},{l:'分心次數',c:'12次',p:'上週 18次',u:true}], defaultDur:30, defaultBrk:10,
+    quizResult:'你是「靈感探險家」。你很適合用有彈性、有變化的方式完成任務。比起被固定流程限制，你更需要一個可以自由調整的專注系統。當你覺得無聊或卡住時，換一種任務模式，可能會讓你更快回到狀態。', quizSub:'對應 Big Five：開放性（Openness）' },
+
+  commander: { name:'任務指揮官', mode:'指揮模式', accent:'#2563EB', light:'#EFF6FF', border:'#93C5FD', dark:'#1E3A8A', icon:'ti-target', aiTag:'任務報告', aiMain:'目前任務：完成第一段。倒數 5 分鐘，開始。目標清楚，不要多想。', aiTimer:'距離完成還有 18:32，按照計畫執行，不要偏離目標。', aiDist:'你偏離計畫 28 分鐘。現在只需要完成下一步。回到任務清單，選第一項開始。', aiStats:'今日完成率 75%，1 項未達標，延誤 30 分鐘。明日提前 15 分鐘開始補足差距。', statExtra:'任務完成率', statExtraVal:'75%', statExtraSub:'本週平均 68%', statAvg:'目標達成率 92%（日均 6.6h）', insights:['你的任務完成率在週三通常最低，下週三建議減少任務數。','任務超時平均 12 分鐘，建議預估時間乘以 1.2 倍。','若明天提前 15 分鐘開始，本週完成率可從 68% 提升至 80%。'], compareLbl:'效率追蹤', compare:[{l:'完成率',c:'68%',p:'目標 80%',u:false},{l:'超時幅度',c:'+12分',p:'上週 +18分',u:true},{l:'任務數',c:'21項',p:'本週目標',u:null}], defaultDur:25, defaultBrk:5,
+    quizResult:'你是「任務指揮官」。你適合清楚、有秩序的任務系統。當目標被拆成明確步驟時，你會更容易進入專注狀態。這個模式會幫你安排優先順序，讓你不用一直思考下一步該做什麼。', quizSub:'對應 Big Five：盡責性（Conscientiousness）' },
+
+  connector: { name:'能量連線者', mode:'連線模式', accent:'#F59E0B', light:'#FFFBEB', border:'#FCD34D', dark:'#78350F', icon:'ti-users', aiTag:'連線提醒', aiMain:'你的專注小隊正在前進，要不要一起歸隊？大家都在等你！', aiTimer:'你的朋友已完成第 2 段了，你快趕上了，繼續！', aiDist:'你分心了 28 分鐘。你的隊友一直在專注，他們很快就要超過你了，要一起回來嗎？', aiStats:'今天你和 5 位朋友一起完成了任務，共讀時間總計 3.5 小時！', statExtra:'共讀時間', statExtraVal:'3.5h', statExtraSub:'與 5 位朋友', statAvg:'日均 6.6h，比班均多 42 分', insights:['你在共讀模式下效率比單獨專注高 35%，下週試著多安排幾場共讀。','你在週末和朋友一起讀書時任務完成率最高。','你的專注紀錄幫助了 3 位朋友維持動力。'], compareLbl:'共讀統計', compare:[{l:'共讀次數',c:'5次',p:'上週 2次',u:true},{l:'任務完成率',c:'72%',p:'獨自 58%',u:true},{l:'朋友互動',c:'12次',p:'上週 6次',u:true}], defaultDur:25, defaultBrk:5,
+    quizResult:'你是「能量連線者」。你不是不能專注，而是很容易被外界訊號吸引。對你來說，好的專注方式不是完全切斷社交，而是把社交變成支持你回來的力量。你適合使用共讀房、朋友同步和狀態提醒功能。', quizSub:'對應 Big Five：外向性（Extraversion）' },
+
+  collaborator: { name:'溫柔協作者', mode:'陪伴模式', accent:'#10B981', light:'#ECFDF5', border:'#6EE7B7', dark:'#064E3B', icon:'ti-heart', aiTag:'溫柔陪伴', aiMain:'沒關係，我們一起把注意力拉回來。你不是一個人，慢慢來。', aiTimer:'你做得很好，快完成了。我一直在陪你，繼續加油！', aiDist:'你剛剛分心了，這很正常。我們一起回到第一步，先做一件小事就好。', aiStats:'今天你完成了 3 個任務，每一個都是在你的努力下完成的。你很棒！', statExtra:'熱機使用', statExtraVal:'1 次', statExtraSub:'成功回到狀態', statAvg:'日均 6.6 小時', insights:['你在有人陪伴或鼓勵的情況下效率最高，試著告訴朋友你今天的目標。','當你幫助別人設定任務時，你自己也更容易維持節律。','你本週按時完成了所有承諾給自己的任務，這份堅持很珍貴。'], compareLbl:'本週陪伴', compare:[{l:'完成率',c:'72%',p:'上週 64%',u:true},{l:'熱機次數',c:'3次',p:'上週 5次',u:true},{l:'連續天數',c:'5天',p:'上週 3天',u:true}], defaultDur:40, defaultBrk:10,
+    quizResult:'你是「溫柔協作者」。你很適合在支持與陪伴中完成任務。比起被命令，你更需要被理解、被鼓勵。這個模式會用比較溫和的方式提醒你，也會幫你在他人需求和自己的任務之間找到平衡。', quizSub:'對應 Big Five：親和性（Agreeableness）' },
+
+  sensor: { name:'情緒感應者', mode:'安撫模式', accent:'#EC4899', light:'#FDF2F8', border:'#F9A8D4', dark:'#831843', icon:'ti-brain', aiTag:'情緒安撫', aiMain:'先不用完美，只要打開檔案就好。你正在重新開始，這就很值得肯定。', aiTimer:'你已經做了很多了，最後這段只需要做到「夠好」就行。', aiDist:'分心不是你的錯，先讓自己冷靜一下。深呼吸，然後只做第一件小事。', aiStats:'今天你重新回到任務 3 次，每次回來都需要勇氣，你做到了。', statExtra:'情緒回歸', statExtraVal:'3 次', statExtraSub:'每次都回來了', statAvg:'日均 6.6 小時', insights:['你在早上的焦慮指數比較低，重要任務適合排在早上完成。','當任務清單太長時你容易停下來，建議每天只列 2–3 個必做項目。','你本週每次分心後都有回來，這個進步很重要。'], compareLbl:'情緒紀錄', compare:[{l:'回歸次數',c:'3次',p:'上週 1次',u:true},{l:'任務完成率',c:'72%',p:'上週 58%',u:true},{l:'焦慮中斷',c:'2次',p:'上週 6次',u:true}], defaultDur:25, defaultBrk:10,
+    quizResult:'你是「情緒感應者」。你對壓力和任務結果比較敏感，所以當事情變多或擔心做不好時，容易先卡住。這個模式不會責備你，而是會先幫你冷靜下來，再把任務切成很小的一步，陪你重新開始。', quizSub:'對應 Big Five：神經質（Neuroticism）' }
+};
+
+let curRole = ROLES.explorer;
+let setDur = 25, setBrk = 5;
+const togState = { tog1:true, tog2:true, tog3:true };
+const tasks = [
+  {name:'整理訪談筆記',dur:'50m',done:true},{name:'撰寫研究方法段落',dur:'40m',done:true},
+  {name:'製作問卷題目草稿',dur:'30m',done:false,active:true},{name:'整理參考資料',dur:'25m',done:false}
+];
+const quizData = [
+  {phase:'第一階段：喚醒導航 AI',q:'傳送門只剩 10% 電力，你必須立刻開始修復系統。你會怎麼做？',
+   opts:[{k:'A',t:'先看看有沒有新的解法，也許可以找到更有趣、更快的方式。',v:'A'},{k:'B',t:'先列出步驟，確認每個任務的順序，再開始修。',v:'B'},{k:'C',t:'先找隊友確認狀況，大家一起做會比較有動力。',v:'C'},{k:'D',t:'先問問其他人需不需要幫忙，確認大家都沒問題。',v:'D'},{k:'E',t:'先有點緊張，擔心自己修不好，想再確認一次才敢開始。',v:'E'}]},
+  {phase:'第一階段：喚醒導航 AI',q:'任務進行到一半，AI 系統突然跳出大量通知，你最可能出現什麼反應？',
+   opts:[{k:'A',t:'被新資訊吸引，開始研究是不是有更好的任務路線。',v:'A'},{k:'B',t:'有點不爽，因為通知打亂了我原本的計畫。',v:'B'},{k:'C',t:'很容易點開訊息，想知道大家現在在做什麼。',v:'C'},{k:'D',t:'如果是朋友傳來的訊息，我會很難不回。',v:'D'},{k:'E',t:'會開始焦慮，覺得事情變多、自己可能做不完。',v:'E'}]},
+  {phase:'第二階段：修復時間鏈接',q:'你發現原本的任務計畫失敗了，這時你會？',
+   opts:[{k:'A',t:'覺得沒關係，換一種方法試試看，也許會更有趣。',v:'A'},{k:'B',t:'重新整理任務順序，找出最有效率的修正方式。',v:'B'},{k:'C',t:'想找人討論，透過互動重新找回動力。',v:'C'},{k:'D',t:'先確認是不是有人被影響，大家一起調整比較好。',v:'D'},{k:'E',t:'容易開始自責，覺得是不是自己一開始就做錯了。',v:'E'}]},
+  {phase:'第二階段：修復時間鏈接',q:'如果 AI 導航系統要給你一種提醒方式，你最希望它怎麼提醒你？',
+   opts:[{k:'A',t:'給我幾種不同路線，讓我自由選擇。',v:'A'},{k:'B',t:'直接告訴我下一步該做什麼，越清楚越好。',v:'B'},{k:'C',t:'像朋友一樣陪我，讓我覺得不是一個人在做。',v:'C'},{k:'D',t:'用溫柔支持的方式提醒我，不要太兇。',v:'D'},{k:'E',t:'先幫我冷靜下來，再帶我慢慢重新開始。',v:'E'}]},
+  {phase:'第三階段：最終傳送',q:'當你分心 20 分鐘後，最能讓你回來的方法是？',
+   opts:[{k:'A',t:'換一個新的任務模式，讓我重新覺得有趣。',v:'A'},{k:'B',t:'直接倒數，告訴我現在只要完成第一步。',v:'B'},{k:'C',t:'看到朋友也正在專注，我就會比較想跟上。',v:'C'},{k:'D',t:'有人跟我說「沒關係，我們一起回來」會很有幫助。',v:'D'},{k:'E',t:'先不要責備我，幫我把焦慮感降下來。',v:'E'}]},
+  {phase:'第三階段：最終傳送',q:'如果你完成了一段專注任務，你最想看到什麼回饋？',
+   opts:[{k:'A',t:'解鎖新的模式、角色或任務路線。',v:'A'},{k:'B',t:'清楚的進度條、效率數據和完成紀錄。',v:'B'},{k:'C',t:'和朋友一起累積成果，看到大家的同步進度。',v:'C'},{k:'D',t:'收到鼓勵，知道自己的努力被看見。',v:'D'},{k:'E',t:'被提醒「你已經重新開始了，這就很值得肯定」。',v:'E'}]},
+  {phase:'第三階段：最終傳送',q:'哪一種情況最容易讓你拖延？',
+   opts:[{k:'A',t:'任務太無聊，沒有變化或新鮮感。',v:'A'},{k:'B',t:'任務太混亂，沒有明確步驟和截止時間。',v:'B'},{k:'C',t:'朋友、訊息或社群媒體一直出現。',v:'C'},{k:'D',t:'別人臨時找我幫忙，我很難拒絕。',v:'D'},{k:'E',t:'我怕做不好，所以遲遲不敢開始。',v:'E'}]},
+  {phase:'第三階段：最終傳送',q:'你希望這個 App 最像什麼？',
+   opts:[{k:'A',t:'一個可以自由探索的時空工具箱。',v:'A'},{k:'B',t:'一個精準安排任務的作戰指揮中心。',v:'B'},{k:'C',t:'一個可以和朋友一起努力的同步基地。',v:'C'},{k:'D',t:'一個溫柔陪伴我完成任務的支援系統。',v:'D'},{k:'E',t:'一個在我焦慮或卡住時，把我拉回來的安全艙。',v:'E'}]},
+];
+let qCur = 0, qAns = [];
+
+function setRole(key) {
+  curRole = ROLES[key];
+  document.documentElement.style.setProperty('--r-accent', curRole.accent);
+  document.documentElement.style.setProperty('--r-light', curRole.light);
+  document.documentElement.style.setProperty('--r-border', curRole.border);
+  document.documentElement.style.setProperty('--r-dark', curRole.dark);
+  updateAllRoleUI();
+}
+
+function updateAllRoleUI() {
+  const r = curRole;
+  document.getElementById('sb-avatar').innerHTML = `<i class="ti ${r.icon}"></i>`;
+  document.getElementById('sb-avatar').style.background = r.accent;
+  document.getElementById('sb-role-name').textContent = r.name;
+  document.getElementById('sb-role-mode').style.color = r.accent;
+  document.getElementById('sb-role-mode').textContent = r.mode;
+  ['main-badge-txt','stats-badge-txt'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=r.name;});
+  ['main-ai-icon','t2-ai-icon','dist-icon','stats-ai-icon'].forEach(id=>{const el=document.getElementById(id);if(el)el.className=`ti ${r.icon}`;});
+  ['main-ai-tag','t2-ai-tag','dist-tag','stats-ai-tag'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=[r.aiTag,r.aiTag,r.aiTag,r.aiTag][i]||r.aiTag;});
+  const mt=document.getElementById('main-ai-text'); if(mt) mt.textContent=r.aiMain;
+  const t2=document.getElementById('t2-ai-text'); if(t2) t2.textContent=r.aiTimer;
+  const dt=document.getElementById('dist-txt'); if(dt) dt.textContent=r.aiDist;
+  const st=document.getElementById('stats-ai-text'); if(st) st.textContent=r.aiStats;
+  renderMainTasks(); renderTimerTasks(); renderSetRoles(); renderStats(); renderSchedTl();
+  setDur = r.defaultDur; setBrk = r.defaultBrk;
+  const sd=document.getElementById('set-dur'); if(sd) sd.textContent=setDur;
+  const sb2=document.getElementById('set-brk'); if(sb2) sb2.textContent=setBrk;
+  const sds=document.getElementById('set-dur-sub'); if(sds) sds.textContent=setDur+' 分鐘';
+  const sbs=document.getElementById('set-brk-sub'); if(sbs) sbs.textContent=setBrk+' 分鐘';
+  const sa=document.getElementById('set-avatar'); if(sa){sa.innerHTML=`<i class="ti ${r.icon}"></i>`;sa.style.background=r.accent;}
+  const srn=document.getElementById('set-role-name'); if(srn){srn.textContent=r.name;srn.style.color=r.accent;}
+  ['tog1','tog2','tog3'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.background=togState[id]?r.accent:'#C5C3BB';});
+  const sbl=document.getElementById('s-extra-lbl'); if(sbl) sbl.textContent=r.statExtra;
+  const sbv=document.getElementById('s-extra-val'); if(sbv) sbv.textContent=r.statExtraVal;
+  const sbs2=document.getElementById('s-extra-sub'); if(sbs2) sbs2.textContent=r.statExtraSub;
+  const savg=document.getElementById('s-avg-lbl'); if(savg) savg.textContent=r.statAvg;
+  const sstreakv=document.getElementById('s-streak-val'); if(sstreakv) sstreakv.style.color=r.accent;
+  const mbtn=document.getElementById('main-next-btn'); if(mbtn) mbtn.style.background=r.accent;
+  const dbtn=document.getElementById('dist-warmup-btn'); if(dbtn) dbtn.style.background=r.accent;
+}
+
+function renderMainTasks() {
+  const el = document.getElementById('main-tasks'); if(!el) return;
+  el.innerHTML = tasks.map(t=>`
+    <div class="task-row ${t.done?'done':t.active?'active':''}" style="${t.active?`border-color:${curRole.accent};background:${curRole.light}`:''}">
+      <div class="task-check" style="${t.done?'background:#EAF3DE;border-color:#97C459;color:#27500A':t.active?`border-color:${curRole.accent}`:''}">${t.done?'<i class="ti ti-check" style="font-size:10px"></i>':''}</div>
+      <div class="task-name">${t.name}</div>
+      <div class="task-dur">${t.dur}</div>
+    </div>`).join('');
+}
+
+function renderTimerTasks() {
+  const el = document.getElementById('timer-tasks'); if(!el) return;
+  el.innerHTML = tasks.map(t=>`
+    <div class="task-row ${t.done?'done':t.active?'active':''}" style="${t.active?`border-color:${curRole.accent};background:${curRole.light}`:''}">
+      <div class="task-check" style="${t.done?'background:#EAF3DE;border-color:#97C459;color:#27500A':t.active?`border-color:${curRole.accent}`:''}">${t.done?'<i class="ti ti-check" style="font-size:10px"></i>':''}</div>
+      <div class="task-name">${t.name}</div>
+      <div class="task-dur">${t.dur}</div>
+    </div>`).join('');
+}
+
+function renderSetRoles() {
+  const el = document.getElementById('set-roles'); if(!el) return;
+  el.innerHTML = Object.entries(ROLES).map(([k,r])=>`
+    <div class="role-option ${curRole===r?'sel':''}" style="${curRole===r?`border-color:${r.accent};background:${r.light}`:''}" onclick="setRole('${k}')">
+      <div class="role-option-icon" style="background:${r.light}"><i class="ti ${r.icon}" style="font-size:18px;color:${r.accent}"></i></div>
+      <div><div class="role-option-name" style="color:${curRole===r?r.dark:'var(--txt)'}">${r.name}</div><div class="role-option-sub" style="color:${curRole===r?r.accent:'var(--txt3)'}">${r.mode}</div></div>
+      ${curRole===r?`<i class="ti ti-circle-check" style="font-size:20px;color:${r.accent};margin-left:auto"></i>`:''}
+    </div>`).join('');
+}
+
+function renderStats() {
+  const r = curRole;
+  const ins = document.getElementById('stats-insights');
+  if(ins) ins.innerHTML = r.insights.map(t=>`<div style="display:flex;gap:8px;font-size:12px;color:var(--txt2);line-height:1.5;padding:6px 0;border-bottom:0.5px solid var(--border)"><i class="ti ti-sparkles" style="font-size:14px;color:${r.accent};flex-shrink:0;margin-top:1px"></i>${t}</div>`).join('');
+  const dots = document.getElementById('s-streak-dots');
+  if(dots) {
+    const days=['一','二','三','四','五','六','日'];
+    const hits=[true,true,true,true,true,false,false];
+    dots.innerHTML = hits.map((h,i)=>`<div class="streak-dot" style="${h?`background:${r.accent};border-color:${r.accent};color:#fff`:''}">${days[i]}</div>`).join('');
+  }
+  const cmp = document.getElementById('s-compare');
+  if(cmp) {
+    const cl = document.getElementById('s-compare-lbl'); if(cl){cl.textContent=r.compareLbl;cl.style.color=r.dark;}
+    cmp.innerHTML = r.compare.map(c=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:0.5px solid var(--border);font-size:12px"><span style="color:var(--txt2)">${c.l}</span><div style="display:flex;align-items:center;gap:5px"><span style="font-weight:500;color:${r.accent}">${c.c}</span><i class="ti ${c.u===true?'ti-trending-up':c.u===false?'ti-trending-down':'ti-minus'}" style="font-size:12px;color:${c.u===true?'#0F6E56':c.u===false?'#E24B4A':'var(--txt3)'}"></i><span style="color:var(--txt3)">${c.p}</span></div></div>`).join('');
+  }
+  const bars = document.getElementById('stats-bars');
+  if(bars) {
+    const vals=[5.5,4.0,7.0,6.0,8.0,9.0,6.5];
+    const max=Math.max(...vals);
+    bars.innerHTML = vals.map((v,i)=>`<div class="bar-col"><div class="bar-val">${v.toFixed(1)}</div><div class="bar" style="height:${Math.round(v/max*64)}px;background:${i===6?r.accent:r.light};border:0.5px solid ${r.border}"></div><div class="bar-lbl">${['一','二','三','四','五','六','日'][i]}</div></div>`).join('');
+  }
+}
+
+// ── Schedule data（可動態新增）──
+let schedTasks = [
+  {n:'整理訪談筆記',    dur:50, start:540, done:true,  active:false, pri:'high'},
+  {n:'撰寫研究方法段落', dur:40, start:600, done:false, active:true,  pri:'high'},
+  {n:'製作問卷題目草稿', dur:30, start:648, done:false, active:false, pri:'mid'},
+  {n:'整理參考資料',    dur:25, start:684, done:false, active:false, pri:'low'},
+];
+let schedBuf=20, schedDelayed=false, delayMins=30;
+
+// 重新計算所有任務的 start 時間（依緩衝度）
+function recalcSchedule() {
+  const baseStart = 540; // 09:00
+  let cursor = baseStart;
+  schedTasks.forEach(t => {
+    t.start = cursor;
+    const buf = t.done ? 0 : Math.round(t.dur * schedBuf / 100);
+    cursor += t.dur + buf;
+  });
+}
+
+// 緩衝度更新 → 重算時間軸
+function updSchedBuf(v) {
+  schedBuf = parseInt(v);
+  document.getElementById('sched-buf-val').textContent = v + '%';
+  recalcSchedule();
+  updateSchedStats();
+  renderSchedTl();
+  renderSchedLs();
+  updDelayPreview();
+}
+
+function updateSchedStats() {
+  const totalBuf = schedTasks.reduce((s,t) => s + (t.done?0:Math.round(t.dur*schedBuf/100)), 0);
+  const el = document.getElementById('sched-stat-buf');
+  if(el) el.textContent = totalBuf + '分';
+  const last = schedTasks[schedTasks.length-1];
+  const lastEnd = last.start + last.dur + (last.done?0:Math.round(last.dur*schedBuf/100));
+  const eh = Math.floor(lastEnd/60), em = lastEnd%60;
+  const el2 = document.getElementById('sched-stat-end');
+  if(el2) el2.textContent = eh + ':' + (em<10?'0':'') + em;
+  const el3 = document.getElementById('sched-stat-count');
+  if(el3) el3.textContent = schedTasks.length + ' 項';
+}
+
+function renderSchedTl() {
+  const el = document.getElementById('sched-tl'); if(!el) return;
+  const r = curRole;
+  el.innerHTML = schedTasks.map(t => {
+    const buf = t.done ? 0 : Math.round(t.dur * schedBuf / 100);
+    const sh = Math.floor(t.start/60), sm = t.start%60;
+    const priDot = t.pri==='high' ? '#E24B4A' : t.pri==='mid' ? '#BA7517' : '#1D9E75';
+    return `<div class="tl-row">
+      <div class="tl-time">${sh}:${sm<10?'0':''}${sm}</div>
+      <div class="tl-line"></div>
+      <div style="flex:1">
+        <div class="tl-block" style="background:${t.done?'var(--bg)':t.active?r.light:r.light+'60'};border-left-color:${t.done?'var(--border2)':r.accent};opacity:${t.done?.6:1}">
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:7px;height:7px;border-radius:50%;background:${priDot};flex-shrink:0"></div>
+            <div style="font-size:12px;font-weight:500;color:${t.done?'var(--txt3)':r.dark};${t.done?'text-decoration:line-through':''}">${t.n}</div>
+          </div>
+          <div style="font-size:11px;color:var(--txt3);margin-top:2px">${t.dur} 分鐘</div>
+        </div>
+        ${buf>0?`<div class="tl-buf" style="border-color:${r.border}"><div style="font-size:10px;color:var(--txt3)">緩衝 ${buf} 分鐘</div></div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// 新增任務到排程
+function addSchedTask() {
+  const nameEl  = document.getElementById('new-task-name');
+  const durEl   = document.getElementById('new-task-dur');
+  const priEl   = document.getElementById('new-task-pri');
+  const fbEl    = document.getElementById('add-task-feedback');
+  const name = nameEl.value.trim();
+  const dur  = parseInt(durEl.value) || 30;
+  if(!name) {
+    fbEl.style.display='block';
+    fbEl.style.background='var(--red-l)';
+    fbEl.style.color='var(--red-d)';
+    fbEl.textContent='請輸入任務名稱';
+    setTimeout(()=>fbEl.style.display='none', 2000);
+    return;
+  }
+  schedTasks.push({ n:name, dur:dur, start:0, done:false, active:false, pri:priEl.value });
+  recalcSchedule();
+  updateSchedStats();
+  renderSchedTl();
+  renderSchedLs();
+  updDelayPreview();
+  nameEl.value = '';
+  durEl.value  = 30;
+  fbEl.style.display='block';
+  fbEl.style.background='var(--r-light)';
+  fbEl.style.color='var(--r-dark)';
+  fbEl.innerHTML = `<i class="ti ti-circle-check" style="font-size:13px;margin-right:4px"></i>「${name}」已加入排程`;
+  setTimeout(()=>fbEl.style.display='none', 2500);
+}
+
+// 延誤預覽（即時）
+function updDelayPreview() {
+  const mins = parseInt(document.getElementById('delay-mins')?.value) || 30;
+  delayMins = mins;
+  const last = schedTasks[schedTasks.length-1];
+  if(!last) return;
+  const lastEnd = last.start + last.dur + Math.round(last.dur*schedBuf/100) + mins;
+  const eh = Math.floor(lastEnd/60), em = lastEnd%60;
+  const el = document.getElementById('delay-preview-time');
+  if(el) el.textContent = eh + ':' + (em<10?'0':'') + em;
+}
+
+function adjDelay(d) {
+  const el = document.getElementById('delay-mins');
+  if(!el) return;
+  const v = Math.min(120, Math.max(1, parseInt(el.value)+d));
+  el.value = v;
+  updDelayPreview();
+}
+
+function simDelay() {
+  const r = curRole;
+  const mins = parseInt(document.getElementById('delay-mins')?.value) || 30;
+  // 第一個未完成任務加上延誤
+  const firstActive = schedTasks.find(t=>!t.done);
+  if(firstActive) firstActive.dur += mins;
+  recalcSchedule();
+  renderSchedTl();
+  renderSchedLs();
+  updateSchedStats();
+  const msgs = {
+    runner:`沒關係，時程已自動調整。第一個任務多花了 ${mins} 分鐘，後面的任務往後移了，繼續保持你的節律就好。`,
+    commander:`任務一延誤 ${mins} 分鐘，已強制重新排程。立刻開始下一個任務，不要再拖。`,
+    rival:`你已落後 ${mins} 分鐘！時程重新分配完成，現在全力衝刺還追得回來。`
+  };
+  const key = curRole===ROLES.explorer?'explorer':curRole===ROLES.commander?'commander':curRole===ROLES.connector?'connector':curRole===ROLES.collaborator?'collaborator':'sensor';
+  document.getElementById('delay-result').style.display = 'block';
+  document.getElementById('delay-msg').textContent = msgs[key];
+  const btn = document.getElementById('delay-btn');
+  btn.innerHTML = '<i class="ti ti-refresh" style="font-size:14px;margin-right:5px"></i>重新排程中...';
+  btn.style.opacity = '.6';
+  btn.disabled = true;
+}
+
+function resetDelay() {
+  schedTasks = [
+    {n:'整理訪談筆記',    dur:50, start:540, done:true,  active:false, pri:'high'},
+    {n:'撰寫研究方法段落', dur:40, start:600, done:false, active:true,  pri:'high'},
+    {n:'製作問卷題目草稿', dur:30, start:648, done:false, active:false, pri:'mid'},
+    {n:'整理參考資料',    dur:25, start:684, done:false, active:false, pri:'low'},
+  ];
+  recalcSchedule();
+  renderSchedTl();
+  renderSchedLs();
+  updateSchedStats();
+  updDelayPreview();
+  document.getElementById('delay-result').style.display = 'none';
+  const btn = document.getElementById('delay-btn');
+  btn.innerHTML = '<i class="ti ti-refresh" style="font-size:14px;margin-right:5px"></i>模擬延誤，重新排程';
+  btn.style.opacity = '1';
+  btn.disabled = false;
+}
+
+function renderSchedLs() {
+  const el = document.getElementById('sched-ls'); if(!el) return;
+  const r = curRole;
+  el.innerHTML = schedTasks.map(t => {
+    const buf = t.done ? 0 : Math.round(t.dur * schedBuf / 100);
+    const priDot = t.pri==='high' ? '#E24B4A' : t.pri==='mid' ? '#BA7517' : '#1D9E75';
+    return `<div class="task-row ${t.done?'done':t.active?'active':''}" style="${t.active?`border-color:${r.accent};background:${r.light}`:''}">
+      <div style="width:9px;height:9px;border-radius:50%;background:${priDot};flex-shrink:0"></div>
+      <div class="task-check" style="${t.done?'background:#EAF3DE;border-color:#97C459;color:#27500A':t.active?`border-color:${r.accent}`:''}">
+        ${t.done?'<i class="ti ti-check" style="font-size:10px"></i>':''}
+      </div>
+      <div class="task-name">${t.n}</div>
+      <div style="font-size:11px;color:var(--txt3)">${t.dur}分${buf?` + ${buf}m`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+function swSchedView(v) {
+  document.getElementById('sched-tl-view').style.display = v==='tl'?'block':'none';
+  document.getElementById('sched-ls-view').style.display = v==='ls'?'block':'none';
+  document.getElementById('view-tl-btn').style.background = v==='tl'?curRole.light:'var(--card)';
+  document.getElementById('view-tl-btn').style.borderColor = v==='tl'?curRole.border:'var(--border)';
+  document.getElementById('view-ls-btn').style.background = v==='ls'?curRole.light:'var(--card)';
+  document.getElementById('view-ls-btn').style.borderColor = v==='ls'?curRole.border:'var(--border)';
+}
+
+function renderQuiz() {
+  const q=quizData[qCur];
+  document.getElementById('quiz-phase').textContent=q.phase;
+  document.getElementById('quiz-q').textContent=q.q;
+  document.getElementById('quiz-progress').textContent=`${qCur+1} / ${quizData.length}`;
+  document.getElementById('quiz-bar').style.width=`${((qCur+1)/quizData.length)*100}%`;
+  const el=document.getElementById('quiz-opts');
+  el.innerHTML=q.opts.map(o=>`<div class="quiz-opt ${qAns[qCur]===o.v?'sel':''}" onclick="selOpt('${o.v}')"><div class="quiz-key" style="${qAns[qCur]===o.v?`background:${curRole.accent};border-color:${curRole.accent};color:#fff`:''}">${o.k}</div><div class="quiz-txt">${o.t}</div></div>`).join('');
+  document.getElementById('quiz-next').disabled=!qAns[qCur];
+  document.getElementById('quiz-next').style.opacity=qAns[qCur]?'1':'0.5';
+  document.getElementById('quiz-prev').disabled=qCur===0;
+  const isLast=qCur===quizData.length-1;
+  document.getElementById('quiz-next').textContent=isLast?'查看結果 →':'下一題 →';
+  document.getElementById('quiz-next').style.background='#534AB7';
+}
+
+function selOpt(v) {
+  qAns[qCur]=v;
+  renderQuiz();
+}
+
+function quizNext() {
+  if(qCur===quizData.length-1){
+    const cnt={A:0,B:0,C:0,D:0,E:0};
+    qAns.forEach(a=>{if(cnt[a]!==undefined)cnt[a]++;});
+    // find top 1 or 2
+    const sorted=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+    const winner=sorted[0][0];
+    const rk=winner==='A'?'explorer':winner==='B'?'commander':winner==='C'?'connector':winner==='D'?'collaborator':'sensor';
+    setRole(rk);
+    updateWelcomePage();
+    showPage('welcome');
+  } else { qCur++; renderQuiz(); }
+}
+
+function quizPrev() { if(qCur>0){qCur--;renderQuiz();} }
+
+function updateWelcomePage() {
+  const r=curRole;
+  const wrc=document.getElementById('welcome-role-card');
+  if(wrc){wrc.style.background=r.light;wrc.style.borderColor=r.border;}
+  const wi=document.getElementById('welcome-icon');
+  if(wi){wi.style.background=r.accent;wi.innerHTML=`<i class="ti ${r.icon}"></i>`;}
+  const wrl=document.getElementById('welcome-role-lbl');
+  if(wrl){wrl.style.color=r.dark;wrl.textContent='你的導航角色';}
+  const wrn=document.getElementById('welcome-role-name');
+  if(wrn){wrn.style.color=r.dark;wrn.textContent=r.name;}
+  const wrs=document.getElementById('welcome-role-sub');
+  if(wrs){wrs.style.color=r.accent;wrs.textContent=r.quizSub||r.mode;}
+  // 顯示角色說明
+  const wrd=document.getElementById('welcome-role-desc');
+  if(wrd){wrd.style.color=r.dark;wrd.textContent=r.quizResult||'';}
+  const wb=document.getElementById('welcome-btn');
+  if(wb){wb.style.background=r.accent;}
+  const wi2=document.getElementById('wc-icon2');
+  if(wi2){wi2.style.background=r.light;wi2.style.color=r.accent;}
+}
+
+let wu_interval=null, wu_remaining=120;
+function startWarmup(el) {
+  if(wu_interval) clearInterval(wu_interval);
+  const taskName=el.querySelector('.wu-name').textContent;
+  const dur=el.querySelector('.wu-dur').textContent.includes('2')?120:180;
+  wu_remaining=dur;
+  document.getElementById('wu-task-name').textContent=taskName;
+  document.getElementById('warmup-timer').style.display='block';
+  document.getElementById('wu-done-btn').disabled=true;
+  document.getElementById('wu-done-btn').style.opacity='0.4';
+  updateWuTimer();
+  wu_interval=setInterval(()=>{
+    wu_remaining--;
+    updateWuTimer();
+    const pct=Math.round((wu_remaining/dur)*100);
+    document.getElementById('wu-bar').style.width=pct+'%';
+    if(wu_remaining<=0){
+      clearInterval(wu_interval);
+      document.getElementById('wu-done-btn').disabled=false;
+      document.getElementById('wu-done-btn').style.opacity='1';
+    }
+  },1000);
+}
+function updateWuTimer(){
+  const m=Math.floor(wu_remaining/60),s=wu_remaining%60;
+  document.getElementById('wu-timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function togSwitch(id) {
+  togState[id]=!togState[id];
+  const el=document.getElementById(id);
+  el.style.background=togState[id]?curRole.accent:'#C5C3BB';
+  el.querySelector('.toggle-dot').style.left=togState[id]?'20px':'2px';
+}
+
+let setDurVal=25,setBrkVal=5;
+function adjSetDur(d){setDurVal=Math.min(90,Math.max(10,setDurVal+d));document.getElementById('set-dur').textContent=setDurVal;document.getElementById('set-dur-sub').textContent=setDurVal+' 分鐘';}
+function adjSetBrk(d){setBrkVal=Math.min(30,Math.max(1,setBrkVal+d));document.getElementById('set-brk').textContent=setBrkVal;document.getElementById('set-brk-sub').textContent=setBrkVal+' 分鐘';}
+
+function showPage(id) {
+  // redirect quiz to intro page first
+  if(id === 'quiz' && !window._quizIntroSeen) {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-quiz-intro').classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    return;
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const navMap={splash:'splash',login:'login',quiz:'quiz',welcome:'quiz',main:'main',timer:'main',distract:'distract',warmup:'warmup',schedule:'schedule',stats:'stats',settings:'settings',forgot:'login'};
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.trim().startsWith({splash:'啟動',login:'登入',quiz:'角色',main:'主',timer:'主',distract:'分',warmup:'專注熱',schedule:'動',stats:'統',settings:'設',forgot:'登入'}[id]||'')) n.classList.add('active');});
+  if(id==='quiz') renderQuiz();
+  if(id==='schedule'){renderSchedTl();renderSchedLs();}
+  if(id==='main'){renderMainTasks();}
+  if(id==='stats'){renderStats();}
+  if(id==='settings'){renderSetRoles();}
+  document.querySelector('.main').scrollTop=0;
+}
+
+// ── SOS pulse animation ──
+(function(){
+  const style = document.createElement('style');
+  style.textContent = '@keyframes sosPulse{0%,100%{box-shadow:0 2px 8px rgba(0,0,0,.15)}50%{box-shadow:0 2px 16px rgba(226,75,74,.4)}}';
+  document.head.appendChild(style);
+})();
+
+// ── 新功能：主畫面時程表整合 ──
+function mainSchedView(v) {
+  ['d','w','m'].forEach(t=>{
+    const tab = document.getElementById('main-sv-'+t);
+    const view = document.getElementById('main-sched-'+t);
+    if(!tab || !view) return;
+    const isActive = t===v;
+    tab.style.background = isActive ? curRole.light : 'var(--card)';
+    tab.style.borderColor = isActive ? curRole.border : 'var(--border)';
+    tab.style.color = isActive ? curRole.dark : 'var(--txt3)';
+    view.style.display = isActive ? 'block' : 'none';
+  });
+  if(v==='d') renderMainSchedTl();
+  if(v==='w') renderMainWeek();
+  if(v==='m') renderMainMonth();
+}
+
+function renderMainSchedTl() {
+  const el = document.getElementById('main-sched-tl');
+  if(!el) return;
+  const r = curRole;
+  el.innerHTML = schedTasks.map(t => {
+    const sh=Math.floor(t.start/60), sm=t.start%60;
+    return `<div class="tl-row">
+      <div class="tl-time">${sh}:${sm<10?'0':''}${sm}</div>
+      <div class="tl-line"></div>
+      <div style="flex:1">
+        <div class="tl-block" style="background:${t.done?'var(--bg)':t.active?r.light:r.light+'50'};border-left-color:${t.done?'var(--border2)':r.accent};opacity:${t.done?.6:1}">
+          <div style="font-size:12px;font-weight:500;color:${t.done?'var(--txt3)':r.dark};${t.done?'text-decoration:line-through':''}">${t.n}</div>
+          <div style="font-size:11px;color:var(--txt3)">${t.dur} 分鐘</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderMainWeek() {
+  const el = document.getElementById('main-week-grid');
+  if(!el) return;
+  const r = curRole;
+  const days = [
+    {label:'週一 5/12', tasks:['閱讀文獻 (2h)'], done:true},
+    {label:'週二 5/13', tasks:['訪談逐字稿 (1.5h)'], done:true},
+    {label:'週三 5/14', tasks:['研究方法段落 (2h)'], done:true},
+    {label:'週四 5/15', tasks:['問卷設計 (1h)', '組員討論 (1h)'], done:true},
+    {label:'週五 5/16 (今)', tasks:['問卷草稿 (1h)', '參考資料 (45m)'], done:false, today:true},
+    {label:'週六 5/17', tasks:['排版 (2h)'], done:false},
+    {label:'週日 5/18', tasks:['最終修改 (1h)'], done:false},
+  ];
+  el.innerHTML = days.map(d=>`
+    <div style="padding:8px 10px;border-radius:var(--radius-sm);border:0.5px solid ${d.today?r.border:'var(--border)'};background:${d.today?r.light:'var(--bg)'};margin-bottom:4px">
+      <div style="font-size:11px;font-weight:500;color:${d.today?r.dark:'var(--txt2)'};margin-bottom:4px">${d.label}</div>
+      ${d.tasks.map(t=>`<div style="font-size:11px;color:${d.done?'var(--txt3)':'var(--txt2)'};${d.done?'text-decoration:line-through':''};display:flex;align-items:center;gap:5px"><i class="ti ti-${d.done?'check':'circle'}" style="font-size:11px;color:${d.done?'#3B6D11':'var(--txt3)'}"></i>${t}</div>`).join('')}
+    </div>`).join('');
+}
+
+function renderMainMonth() {
+  const el = document.getElementById('main-month-grid');
+  if(!el) return;
+  const r = curRole;
+  const firstDay = 4; // 2026年5月1日是週五(4)
+  const daysInMonth = 31;
+  let html = '';
+  for(let i=0; i<firstDay; i++) html += '<div></div>';
+  for(let d=1; d<=daysInMonth; d++) {
+    const isToday = d===18;
+    const hasTasks = [5,8,12,13,14,15,16,18,19,20,25,26,27].includes(d);
+    html += `<div style="text-align:center;padding:5px 2px;border-radius:6px;cursor:pointer;${isToday?`background:${r.accent};color:#fff;font-weight:700`:hasTasks?`background:${r.light};color:${r.dark}`:'color:var(--txt3)'}">
+      <div style="font-size:12px">${d}</div>
+      ${hasTasks&&!isToday?`<div style="width:4px;height:4px;border-radius:50%;background:${r.accent};margin:2px auto 0"></div>`:''}
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ── 新功能：時程表週月切換 ──
+function swSchedTab(v) {
+  ['d','w','m'].forEach(t => {
+    const tab = document.getElementById('sched-tab-'+t);
+    const view = document.getElementById('sched-view-'+t);
+    if(!tab || !view) return;
+    const isActive = t===v;
+    tab.style.background = isActive ? curRole.light : 'var(--card)';
+    tab.style.borderColor = isActive ? curRole.border : 'var(--border)';
+    tab.style.color = isActive ? curRole.dark : 'var(--txt3)';
+    view.style.display = isActive ? 'block' : 'none';
+  });
+  if(v==='w') renderSchedWeek();
+  if(v==='m') renderSchedMonth();
+}
+
+function renderSchedWeek() {
+  const el = document.getElementById('sched-week-content');
+  if(!el) return;
+  const r = curRole;
+  const weekData = [
+    {day:'一 5/12',tasks:[{n:'閱讀文獻',d:120,done:true},{n:'整理筆記',d:60,done:true}]},
+    {day:'二 5/13',tasks:[{n:'訪談逐字稿',d:90,done:true}]},
+    {day:'三 5/14',tasks:[{n:'研究方法段落',d:120,done:true},{n:'架構整理',d:45,done:true}]},
+    {day:'四 5/15',tasks:[{n:'問卷設計',d:60,done:true},{n:'組員討論',d:60,done:true}]},
+    {day:'五 5/16(今)',tasks:[{n:'問卷草稿',d:60,done:false,active:true},{n:'參考資料',d:45,done:false}],today:true},
+    {day:'六 5/17',tasks:[{n:'報告排版',d:120,done:false}]},
+    {day:'日 5/18',tasks:[{n:'最終修改',d:60,done:false}]},
+  ];
+  el.innerHTML = weekData.map(d=>`
+    <div style="padding:10px 12px;border-radius:var(--radius-sm);border:0.5px solid ${d.today?r.border:'var(--border)'};background:${d.today?r.light:'var(--bg)'};margin-bottom:8px">
+      <div style="font-size:12px;font-weight:700;color:${d.today?r.dark:'var(--txt2)'};margin-bottom:6px">${d.day}</div>
+      ${d.tasks.map(t=>`
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid ${d.today?r.border+'50':'var(--border)'}">
+          <div style="width:14px;height:14px;border-radius:50%;border:1.5px solid ${t.done?'#97C459':d.today&&!t.done?r.accent:'var(--border2)'};background:${t.done?'#EAF3DE':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            ${t.done?'<i class="ti ti-check" style="font-size:9px;color:#27500A"></i>':''}
+          </div>
+          <div style="flex:1;font-size:12px;color:${t.done?'var(--txt3)':'var(--txt)'};${t.done?'text-decoration:line-through':''}">${t.n}</div>
+          <div style="font-size:11px;color:var(--txt3)">${t.d}分</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderSchedMonth() {
+  const el = document.getElementById('sched-month-grid');
+  if(!el) return;
+  renderMainMonth(); // reuse same logic
+  el.innerHTML = document.getElementById('main-month-grid')?.innerHTML || '';
+}
+
+// ── 新功能：分心分類按鈕 ──
+function classifyDistract(btn, type) {
+  const r = curRole;
+  document.querySelectorAll('#distract-classify button').forEach(b => {
+    b.style.background = 'var(--card)';
+    b.style.borderColor = 'var(--border2)';
+    b.style.color = 'var(--txt2)';
+  });
+  btn.style.background = type==='social' ? 'var(--red-l)' : r.light;
+  btn.style.borderColor = type==='social' ? 'var(--red-b)' : r.border;
+  btn.style.color = type==='social' ? 'var(--red-d)' : r.dark;
+
+  const msgs = {
+    social: '已紀錄為「社群分心」，系統將在下次偵測到 Instagram/YouTube 切換時更快提醒你。',
+    work: '已標記為「工作用途」，這段時間不會計入分心紀錄，謝謝你幫助系統校正。',
+    research: '已標記為「查資料」，這段時間將計入學習時數而非分心。',
+    none: '已忽略這次紀錄，不影響你的統計數據。',
+  };
+  const fb = document.getElementById('classify-feedback');
+  fb.style.display = 'block';
+  fb.style.background = r.light;
+  fb.style.borderColor = r.border;
+  fb.style.color = r.dark;
+  fb.innerHTML = `<i class="ti ti-circle-check" style="font-size:13px;margin-right:5px"></i>${msgs[type]}`;
+}
+
+setRole('explorer');
+renderMainTasks();
+renderTimerTasks();
+renderSetRoles();
+renderStats();
+recalcSchedule();
+renderSchedTl();
+renderSchedLs();
+updateSchedStats();
+updDelayPreview();
+renderMainSchedTl();
+updateWelcomePage();
+</script>
+</body>
+</html>
